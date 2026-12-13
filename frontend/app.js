@@ -135,6 +135,33 @@
   });
   $("locateBtn").addEventListener("click", locateMe);
   $("refreshBtn").addEventListener("click", refresh);
+
+  $("saveTrafficAlerts").addEventListener("click", async () => {
+    if (!apiKey) return $("trafficAlertStatus").textContent = "Enter Dashboard API Key first to save settings.";
+    const fixed = getFixed();
+    if (centerMode === "live" || !fixed) return $("trafficAlertStatus").textContent = "Select Fixed point and set coordinates first.";
+    $("trafficAlertStatus").textContent = "Saving fixed area…";
+    try {
+      const result = await request("/api/traffic/alert-settings", {method:"POST", body:JSON.stringify({
+        latitude:fixed.latitude, longitude:fixed.longitude, radius_m:Number($("radius").value),
+        severe_ratio:Number($("severeRatio").value), enabled:true
+      })});
+      $("trafficAlertStatus").textContent = "Saved. Telegram alerts are enabled; the scheduled checker will monitor this area even when this page is closed.";
+    } catch(e) { $("trafficAlertStatus").textContent = "Could not save: " + e.message; }
+  });
+  async function loadAlertSettings() {
+    if (!apiKey) return;
+    try {
+      const s = await request("/api/traffic/alert-settings");
+      if (s.configured) {
+        $("fixedLat").value = s.latitude; $("fixedLon").value = s.longitude;
+        $("radius").value = String(s.radius_m); $("severeRatio").value = String(s.severe_ratio);
+        $("trafficAlertStatus").textContent = s.enabled ? "Saved fixed area is enabled." : "Saved fixed area is disabled.";
+        if (centerMode === "fixed") drawCenters();
+      }
+    } catch(e) { /* settings are optional until an API key is entered */ }
+  }
+  $("apiKey").addEventListener("change", loadAlertSettings);
   $("telegramTestBtn").addEventListener("click", async () => {
     if (!apiKey) return setStatus("Enter the dashboard API key first.", true);
     try {
