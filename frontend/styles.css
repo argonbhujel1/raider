@@ -49,3 +49,6 @@ footer{display:flex;justify-content:space-between;gap:20px;border-top:1px solid 
 .analytics-bars i{display:block;flex:1;min-width:2px;background:var(--mint);border-radius:3px 3px 0 0;opacity:.8}
 .analytics-bars i[data-status="fail"]{background:var(--red);height:5px!important}
 @media(max-width:720px){.advanced-grid{grid-template-columns:1fr}.tool-card,.analytics-panel{padding:17px}}
+
+.olt-output{display:block;max-height:520px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#070d12;border:1px solid var(--line);border-radius:8px;padding:13px;color:#c9ded7;font:10px/1.65 "DM Mono",monospace;margin-top:14px}
+#oltMasterStatus{overflow-wrap:anywhere}
