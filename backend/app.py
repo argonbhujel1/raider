@@ -1,6 +1,7 @@
 import html
 import os
 import secrets
+import socket
 import time
 from datetime import datetime, timezone
 
@@ -185,6 +186,66 @@ def dns_check():
         return jsonify(ok=True, host=host, response_ms=elapsed, addresses=addresses, checked_at=utc_now())
     except socket.gaierror as exc:
         return jsonify(ok=False, host=host, error=str(exc), response_ms=round((time.perf_counter()-started)*1000,2), checked_at=utc_now()), 502
+
+
+@app.get("/api/domain/lookup")
+def domain_lookup():
+    raw = request.args.get("domain", "").strip().lower()
+    if not raw or len(raw) > 300:
+        return jsonify(error="Enter a valid domain name"), 400
+    candidate = raw.removeprefix("https://").removeprefix("http://").split("/", 1)[0].split(":", 1)[0]
+    candidate = candidate.removeprefix("www.").rstrip(".")
+    try:
+        domain = candidate.encode("idna").decode("ascii")
+    except UnicodeError:
+        return jsonify(error="Invalid domain name"), 400
+    if len(domain) > 253 or "." not in domain or any(not label or len(label) > 63 or label.startswith("-") or label.endswith("-") or not all(c.isalnum() or c == "-" for c in label) for label in domain.split(".")):
+        return jsonify(error="Enter a complete domain, for example example.com.np"), 400
+
+    is_np = domain.endswith(".np")
+    if is_np:
+        try:
+            answers = socket.getaddrinfo(domain, 443, type=socket.SOCK_STREAM)
+            addresses = list(dict.fromkeys(x[4][0] for x in answers))[:8]
+            dns_status = "DNS records found"
+        except socket.gaierror:
+            addresses, dns_status = [], "No public DNS answer found"
+        return jsonify(
+            ok=True, domain=domain, registry="Mercantile Communications Pvt. Ltd.",
+            lookup_type="Nepal .np DNS + registry portal",
+            dns_status=dns_status, addresses=addresses,
+            registration_data="The .np registry does not publish a public RDAP/WHOIS service. Registrant, registrar and expiry details cannot be reliably retrieved by this API.",
+            availability="Unknown — confirm on the official .np registrar",
+            registrar_url="https://register.com.np/public/index.php",
+            checked_at=utc_now()
+        )
+
+    try:
+        response = requests.get("https://rdap.org/domain/" + domain, headers={"Accept": "application/rdap+json"}, timeout=12)
+        if response.status_code == 404:
+            return jsonify(ok=True, domain=domain, availability="No RDAP registration record found (confirm with registrar)", registered=False, lookup_type="RDAP", checked_at=utc_now())
+        response.raise_for_status()
+        record = response.json()
+        events = {}
+        for event in record.get("events", []):
+            action = event.get("eventAction", "")
+            if action in ("registration", "expiration", "last changed", "last update of RDAP database"):
+                events[action] = event.get("eventDate")
+        nameservers = [x.get("ldhName") for x in record.get("nameservers", []) if x.get("ldhName")]
+        registrar = "Not disclosed"
+        for entity in record.get("entities", []):
+            if "registrar" in entity.get("roles", []):
+                vcard = entity.get("vcardArray", [])
+                if len(vcard) > 1:
+                    registrar = next((str(item[3]) for item in vcard[1] if len(item) > 3 and item[0] == "fn"), registrar)
+        return jsonify(ok=True, domain=domain, registered=True, availability="Registered", lookup_type="RDAP",
+                       registrar=registrar, created=events.get("registration"), expires=events.get("expiration"),
+                       updated=events.get("last changed"), nameservers=nameservers,
+                       statuses=record.get("status", []), checked_at=utc_now())
+    except requests.RequestException as exc:
+        return jsonify(ok=False, domain=domain, error="RDAP service unavailable: " + str(exc)[:160]), 502
+    except ValueError:
+        return jsonify(ok=False, domain=domain, error="Invalid RDAP response"), 502
 
 
 @app.get("/api/server/probe")
