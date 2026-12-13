@@ -1,13 +1,13 @@
 {
   "name": "Raider Network Intelligence",
   "short_name": "Raider",
-  "description": "Internet speed testing and manual Wi-Fi network intelligence.",
+  "description": "Cross-platform network diagnostics, speed testing and Wi-Fi observations.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#080b12",
-  "theme_color": "#080b12",
+  "background_color": "#090d12",
+  "theme_color": "#090d12",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
