@@ -9,6 +9,9 @@ Raider is a responsive Progressive Web App and Flask API served from one Render 
 
 ## Features
 - Device-to-Raider-server download/upload speed test, ping and jitter.
+- Live five-second latency monitor, recent jitter estimate and connection quality indicator.
+- Local network event history for online/offline and browser connection changes, with CSV export.
+- Browser-reported effective connection type, estimated downlink/RTT and data-saver status when supported.
 - Public IP / ISP / organization / city lookup.
 - Network-change Telegram alerts while the page is active; mobile browsers can suspend background timers.
 - Wi-Fi observation log saved locally in the current browser, with optional Telegram reporting.
@@ -16,7 +19,7 @@ Raider is a responsive Progressive Web App and Flask API served from one Render 
 - Server-side network probe and protected Telegram monitor endpoint.
 
 ## Important browser and network limitations
-A normal website/PWA cannot perform a full nearby Wi-Fi scan on Android Chrome or iOS Safari. Web pages do not have a standard API to enumerate nearby SSIDs, channels, BSSIDs or radio signal RSSI/dBm. The Wi-Fi field log is therefore manual and does not fabricate scan results.
+Live latency and event history are measured or stored on the current device. Browser-reported connection type, downlink and RTT are estimates and are not exposed by every browser. A normal website/PWA cannot perform a full nearby Wi-Fi scan on Android Chrome or iOS Safari. Web pages do not have a standard API to enumerate nearby SSIDs, channels, BSSIDs or radio signal RSSI/dBm. The Wi-Fi field log is therefore manual and does not fabricate scan results.
 
 A cloud-hosted server cannot scan a visitor's private home LAN. Mobile browsers also restrict arbitrary local-network probing and do not expose MAC addresses. Router device discovery requires a supported router-specific API/integration with appropriate local-network access, or a trusted scanner running inside that LAN. Router make/model and firmware are required before selecting an integration. Do not send router administrator credentials to an untrusted site.
 
