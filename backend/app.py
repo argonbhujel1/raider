@@ -5,12 +5,12 @@ import time
 from datetime import datetime, timezone
 
 import requests
-from flask import Flask, Response, jsonify, request
+from flask import Flask, Response, jsonify, request, send_from_directory
 from flask_cors import CORS
 from dotenv import load_dotenv
 
 load_dotenv()
-app = Flask(__name__)
+app = Flask(__name__, static_folder=os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "frontend")), static_url_path="")
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
@@ -95,7 +95,7 @@ def server_network_probe():
 
 @app.get("/")
 def root():
-    return jsonify(service="Raider Network Intelligence API", status="ok")
+    return send_from_directory(app.static_folder, "index.html")
 
 
 @app.get("/health")
