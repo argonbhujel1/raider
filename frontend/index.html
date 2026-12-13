@@ -48,6 +48,15 @@
 <section class="section"><div class="section-head"><div><span class="eyebrow">05 / TELEMETRY</span><h2>Network monitor</h2></div><span class="tag">TELEGRAM REPORTING</span></div>
 <div class="monitor"><div><span class="monitor-dot"></span><h3>Network change alerts</h3><p>While this website is open, Raider checks your public IP and ISP periodically. A change is sent to Telegram. Mobile browsers may pause checks in the background.</p><div class="monitor-data"><span>SERVER ISP <b id="serverIsp">—</b></span><span>SERVER DOWNLOAD <b id="serverDown">—</b></span><span>SERVER LATENCY <b id="serverLatency">—</b></span><span>LAST SERVER CHECK <b id="serverChecked">—</b></span></div></div><div class="monitor-actions"><b id="serverStatus">CHECKING</b><button id="refreshServer" class="action secondary">Refresh server</button></div></div>
 </section>
+<section class="section" id="advanced-tools"><div class="section-head"><div><span class="eyebrow">06 / ADVANCED NETWORK TOOLS</span><h2>Network intelligence</h2></div><span class="tag">CLIENT + SERVER TESTS</span></div>
+<div class="advanced-grid">
+<article class="tool-card"><h3>Packet loss & uptime</h3><div class="tool-value" id="packetLoss">—</div><p id="uptimeSummary">Collecting probe results while this page stays open.</p><div class="tool-value small-value" id="uptimePercent">—</div><small>Session availability</small></article>
+<article class="tool-card"><h3>DNS health checker</h3><label class="tool-label">HOSTNAME<input id="dnsHost" value="example.com" maxlength="253"></label><button class="action" id="dnsCheck">Run DNS lookup ↗</button><p id="dnsResult" aria-live="polite">Checks DNS resolution from Raider's hosting server.</p></article>
+<article class="tool-card"><h3>IP & ASN intelligence</h3><p>Public IP, ISP and approximate geolocation are displayed in the connection overview above. Location is IP-derived and may be inaccurate.</p><button class="action secondary" id="refreshIp">Refresh IP lookup ↗</button></article>
+<article class="tool-card"><h3>Route / traceroute</h3><p>Traceroute requires OS-level UDP/ICMP permissions and hosting support. This browser-only deployment cannot promise hop-by-hop routes.</p><div class="notice">No simulated hops. A route diagnostic can be enabled when a supported server-side traceroute utility is available.</div></article>
+</div>
+<div class="analytics-panel"><div class="saved-head"><h3>Session analytics <span id="historyCount">0</span></h3><button id="exportAnalytics" class="quiet">Export analytics CSV ↓</button></div><div class="analytics-bars" id="analyticsBars"><span>Waiting for probe history…</span></div><p class="subtle-note">History is stored locally on this device. It is not a continuous 24/7 monitor; mobile browsers may suspend the page in the background.</p></div>
+</section>
 <footer><span>RAIDER / NETWORK INTELLIGENCE</span><span>NEPAL TIME · UTC+05:45</span></footer>
-</main><div id="toast" role="status" aria-live="polite"></div><script src="/config.js"></script><script src="/app.js"></script><script src="/diagnostics.js"></script>
+</main><div id="toast" role="status" aria-live="polite"></div><script src="/config.js"></script><script src="/app.js"></script><script src="/diagnostics.js"></script><script src="/advanced.js"></script>
 </body></html>
