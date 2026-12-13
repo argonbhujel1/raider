@@ -160,6 +160,21 @@ def report():
     return jsonify(ok=True, telegram_sent=True)
 
 
+@app.get("/api/dns/check")
+def dns_check():
+    host = request.args.get("host", "example.com").strip().lower()
+    if not host or len(host) > 253 or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789.-" for c in host):
+        return jsonify(error="Invalid hostname"), 400
+    started = time.perf_counter()
+    try:
+        answers = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        elapsed = round((time.perf_counter() - started) * 1000, 2)
+        addresses = list(dict.fromkeys(item[4][0] for item in answers))[:8]
+        return jsonify(ok=True, host=host, response_ms=elapsed, addresses=addresses, checked_at=utc_now())
+    except socket.gaierror as exc:
+        return jsonify(ok=False, host=host, error=str(exc), response_ms=round((time.perf_counter()-started)*1000,2), checked_at=utc_now()), 502
+
+
 @app.get("/api/server/probe")
 def server_probe():
     return jsonify(server_network_probe())
