@@ -7,7 +7,7 @@ from functools import wraps
 
 import requests
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, Response
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 
@@ -24,6 +24,7 @@ API_KEY = os.getenv("API_KEY", "")
 TTL = int(os.getenv("DEVICE_TTL_SECONDS", "180"))
 BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+TOMTOM_API_KEY = os.getenv("TOMTOM_API_KEY", "").strip()
 NOTIFICATION_MODE = "both"
 
 
@@ -141,6 +142,23 @@ def scan(centers, radius):
 @app.get("/health")
 def health():
     return jsonify(status="ok", service="nearby-radar-api")
+
+
+@app.get("/api/traffic/tiles/<int:z>/<int:x>/<int:y>.png")
+def traffic_tile(z, x, y):
+    """Proxy TomTom traffic-flow tiles so the provider key stays server-side."""
+    if not TOMTOM_API_KEY:
+        return jsonify(error="Traffic provider is not configured. Set TOMTOM_API_KEY."), 503
+    if z < 0 or z > 18 or x < 0 or y < 0 or x >= (2 ** z) or y >= (2 ** z):
+        return jsonify(error="Invalid tile coordinates"), 400
+    url = f"https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/{z}/{x}/{y}.png"
+    try:
+        upstream = requests.get(url, params={"key": TOMTOM_API_KEY, "tileSize": 256}, timeout=10)
+        if not upstream.ok:
+            return jsonify(error=f"Traffic provider returned {upstream.status}"), 502
+        return Response(upstream.content, mimetype="image/png", headers={"Cache-Control": "public, max-age=45"})
+    except requests.RequestException:
+        return jsonify(error="Traffic provider is temporarily unavailable"), 502
 
 
 @app.post("/api/devices/register")
