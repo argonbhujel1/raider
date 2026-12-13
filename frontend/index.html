@@ -1,96 +1,48 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#080b12">
-  <meta name="description" content="Raider Network Intelligence — speed tests, ISP information and manual Wi-Fi discovery.">
-  <title>Raider — Network Intelligence</title>
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/icon.svg">
-  <link rel="stylesheet" href="/styles.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d12"><meta name="description" content="Raider Network Intelligence — network diagnostics for mobile and desktop.">
+<title>Raider — Network Intelligence</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon.svg"><link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="Raider home"><span class="brand-mark"><i></i><i></i><i></i></span><span>RAIDER<small>NETWORK INTELLIGENCE</small></span></a>
-    <div class="top-right"><span class="live-dot"></span><span id="connectionLabel">CONNECTING</span><button id="installBtn" class="install-btn" hidden>Install app</button></div>
-  </header>
-  <main class="shell">
-    <section class="intro">
-      <div class="kicker"><span>01</span> NETWORK DIAGNOSTICS / PERSONAL TOOLKIT</div>
-      <h1>Your network.<br><em>Understood.</em></h1>
-      <p>Measure your connection, identify your internet provider and keep a manual field log of nearby Wi-Fi networks.</p>
-    </section>
-
-    <section class="overview-grid">
-      <article class="metric-panel">
-        <div class="panel-top"><span class="eyebrow">YOUR DEVICE</span><span class="pill" id="deviceStatus">BROWSER CONNECTED</span></div>
-        <div class="device-name" id="deviceType">iPhone / Safari</div>
-        <div class="device-meta" id="deviceMeta">Checking connection details…</div>
-      </article>
-      <article class="metric-panel provider-panel">
-        <div class="panel-top"><span class="eyebrow">INTERNET PROVIDER</span><span class="provider-icon">↗</span></div>
-        <div class="provider-name" id="ispName">Detecting provider…</div>
-        <div class="device-meta" id="ispMeta">Public IP and network organization</div>
-      </article>
-    </section>
-
-    <section class="section-block">
-      <div class="section-heading"><div><div class="kicker"><span>02</span> PERFORMANCE</div><h2>Speed test</h2></div><span class="section-note">DEVICE ↔ RAIDER API</span></div>
-      <div class="speed-card">
-        <div class="speed-topline"><span id="testState"><i class="tiny-dot"></i> READY TO TEST</span><span id="testTime">—</span></div>
-        <div class="speed-readings">
-          <div class="speed-reading"><span>DOWNLOAD</span><strong id="downloadValue">—</strong><small>Mbps</small></div>
-          <div class="speed-reading"><span>UPLOAD</span><strong id="uploadValue">—</strong><small>Mbps</small></div>
-          <div class="speed-reading"><span>LATENCY</span><strong id="pingValue">—</strong><small>ms</small></div>
-          <div class="speed-reading"><span>JITTER</span><strong id="jitterValue">—</strong><small>ms</small></div>
-        </div>
-        <div class="speed-meter"><div id="speedProgress"></div></div>
-        <div class="speed-actions"><p id="testHint">Run a test to measure this device's connection to the Raider server.</p><button id="runTest" class="primary-btn"><span>Run speed test</span><b>↗</b></button></div>
-      </div>
-    </section>
-
-    <section class="section-block">
-      <div class="section-heading"><div><div class="kicker"><span>03</span> WI-FI FIELD NOTES</div><h2>Nearby Wi-Fi finder</h2></div><span class="section-note">MANUAL DISCOVERY</span></div>
-      <div class="wifi-layout">
-        <div class="wifi-info">
-          <div class="wifi-symbol">⌁</div><h3>Find. Record. Compare.</h3>
-          <p>On iPhone, open <b>Settings → Wi-Fi</b> to see nearby networks. Add the network details here manually. iOS does not let a website scan nearby SSIDs or read their real signal dBm.</p>
-          <div class="signal-legend"><span><i class="sig strong"></i> Strong</span><span><i class="sig medium"></i> Fair</span><span><i class="sig weak"></i> Weak</span></div>
-          <p class="privacy-line">Your saved Wi-Fi notes stay in this browser on this device.</p>
-        </div>
-        <form id="wifiForm" class="wifi-form">
-          <label>NETWORK NAME (SSID)<input id="wifiSsid" maxlength="80" required placeholder="e.g. Home Wi-Fi"></label>
-          <div class="form-row">
-            <label>SIGNAL QUALITY<select id="wifiSignal"><option value="strong">Strong</option><option value="medium" selected>Fair</option><option value="weak">Weak</option><option value="unknown">Unknown</option></select></label>
-            <label>SECURITY<select id="wifiSecurity"><option>WPA2 / WPA3</option><option>WPA</option><option>Open</option><option>Unknown</option></select></label>
-          </div>
-          <div class="form-row">
-            <label>CHANNEL<input id="wifiChannel" inputmode="numeric" placeholder="Optional"></label>
-            <label>RSSI dBm<input id="wifiDbm" type="number" min="-120" max="0" placeholder="Optional"></label>
-          </div>
-          <label>NOTES<input id="wifiNotes" maxlength="120" placeholder="Location, router, provider…"></label>
-          <button class="outline-btn" type="submit">＋ Add network to field log</button>
-          <p class="form-hint">Only enter dBm if you obtained it from a router or a separate diagnostic tool. iPhone Safari cannot read it directly.</p>
-        </form>
-      </div>
-      <div class="saved-head"><h3>Saved networks <span id="wifiCount">0</span></h3><button id="clearWifi" class="text-btn" type="button">Clear all</button></div>
-      <div id="wifiList" class="wifi-list"><div class="empty-state">No networks recorded yet. Add one from the form above.</div></div>
-    </section>
-
-    <section class="section-block server-section">
-      <div class="section-heading"><div><div class="kicker"><span>04</span> BACKGROUND TELEMETRY</div><h2>Server monitor</h2></div><span class="section-note">TELEGRAM · 1 MIN TARGET</span></div>
-      <div class="server-card">
-        <div class="server-copy"><span class="server-pulse"></span><div><h3>Always-on network checks</h3><p>The server checks its own internet connection, ISP, public IP, latency and download throughput, then sends a report to your Telegram chat.</p></div></div>
-        <div class="server-status"><span id="serverStatus">CHECKING SERVER</span><button id="refreshServer" class="outline-btn">Refresh status</button></div>
-        <div class="server-details"><div><small>SERVER ISP</small><b id="serverIsp">—</b></div><div><small>SERVER DOWNLOAD</small><b id="serverDown">—</b></div><div><small>SERVER LATENCY</small><b id="serverLatency">—</b></div><div><small>LAST CHECK</small><b id="serverChecked">—</b></div></div>
-        <p class="server-disclaimer">This is the hosting server's connection, not your iPhone's home/mobile network. One-minute Telegram delivery requires an external scheduler configured to call the protected monitor endpoint every minute.</p>
-      </div>
-    </section>
-    <footer><span>RAIDER / NETWORK INTELLIGENCE</span><span>BUILT FOR CLARITY · NOT SURVEILLANCE</span></footer>
-  </main>
-  <div id="toast" role="status" aria-live="polite"></div>
-  <script src="/config.js"></script><script src="/app.js"></script>
+<div class="glow glow-a"></div><div class="glow glow-b"></div>
+<header class="topbar"><a class="brand" href="/"><span class="mark">R<span>·</span></span><span>RAIDER<small>NETWORK INTELLIGENCE</small></span></a><div class="top-actions"><span class="online"><i></i><b id="connectionLabel">CONNECTING</b></span><button id="installBtn" class="install" hidden>Install</button></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow"><span>FIELD SYSTEM / 01</span><span id="nepalClock">NEPAL TIME · --:--:--</span></div><h1>Know your<br><em>network.</em></h1><p>One dashboard for connection health, Wi-Fi observations, router devices and network changes.</p><div class="hero-meta"><span><i class="pulse"></i> LIVE CLIENT STATUS</span><span id="deviceType">DETECTING DEVICE</span></div></section>
+<section class="stats">
+<article class="stat"><label>INTERNET PROVIDER</label><strong id="ispName">Detecting…</strong><small id="ispMeta">Public IP · location</small></article>
+<article class="stat"><label>PUBLIC CONNECTION</label><strong id="publicIp">—</strong><small id="networkLocation">Waiting for lookup</small></article>
+<article class="stat"><label>DEVICE STATUS</label><strong id="deviceStatus">ONLINE</strong><small id="deviceMeta">Browser connection</small></article>
+</section>
+<section class="section"><div class="section-head"><div><span class="eyebrow">02 / RADIO ENVIRONMENT</span><h2>Nearby Wi-Fi</h2></div><span class="tag">DEVICE CAPABILITY CHECK</span></div>
+<div class="feature-grid">
+<article class="feature wifi-feature"><div class="feature-icon">⌁</div><div class="feature-body"><h3>Wi-Fi discovery</h3><p id="wifiCapability">Checking browser capabilities…</p><div class="notice">A normal website cannot request a full nearby SSID/RSSI scan from Android Chrome or iPhone Safari. This panel will never invent networks.</div><button id="wifiScanBtn" class="action">Check scan support <b>↗</b></button></div></article>
+<article class="feature"><div class="feature-icon">◉</div><div class="feature-body"><h3>Wi-Fi field log</h3><p>Record networks you can see in your phone's Wi-Fi settings, including signal quality and channel details when available.</p><button id="showWifiForm" class="action secondary">Add network manually <b>＋</b></button></div></article>
+</div>
+<form id="wifiForm" class="form-panel" hidden>
+<div class="form-head"><h3>Record a Wi-Fi network</h3><button type="button" id="closeWifiForm" class="quiet">Close ×</button></div>
+<label>SSID<input id="wifiSsid" maxlength="80" required placeholder="Network name"></label>
+<div class="two"><label>Signal<select id="wifiSignal"><option value="strong">Strong</option><option value="medium" selected>Fair</option><option value="weak">Weak</option><option value="unknown">Unknown</option></select></label><label>Security<select id="wifiSecurity"><option>WPA2 / WPA3</option><option>WPA2</option><option>WPA3</option><option>Open</option><option>Unknown</option></select></label></div>
+<div class="two"><label>Channel<input id="wifiChannel" inputmode="numeric" placeholder="Optional"></label><label>RSSI (dBm)<input id="wifiDbm" type="number" min="-120" max="0" placeholder="Optional"></label></div>
+<label>Notes<input id="wifiNotes" maxlength="120" placeholder="Location or observation"></label><button class="action" type="submit">Save observation <b>↗</b></button>
+</form>
+<div class="saved-head"><h3>Observed networks <span id="wifiCount">0</span></h3><button id="clearWifi" class="quiet">Clear log</button></div><div id="wifiList" class="list empty">No Wi-Fi observations saved on this device.</div>
+</section>
+<section class="section"><div class="section-head"><div><span class="eyebrow">03 / LOCAL NETWORK</span><h2>Router devices</h2></div><span class="tag">AUTHORIZED NETWORKS ONLY</span></div>
+<div class="feature-grid">
+<article class="feature"><div class="feature-icon">⌘</div><div class="feature-body"><h3>Router API connection</h3><p>Device lists can be read only when your router exposes a supported local API and allows browser access. Router brand and model determine the integration.</p><div class="notice">Do not enter router passwords into this demo. No credentials are collected or stored.</div><button id="routerGuideBtn" class="action secondary">Check router requirements <b>↗</b></button></div></article>
+<article class="feature"><div class="feature-icon">⌕</div><div class="feature-body"><h3>Local network discovery</h3><p>Public hosting cannot scan your home LAN. Mobile browsers also restrict local IP probing and MAC-address access.</p><button id="lanScanBtn" class="action">Check local scan availability <b>↗</b></button></div></article>
+</div>
+<div id="deviceScanResult" class="result-panel" aria-live="polite"><span class="result-dot"></span><div><b>Ready for router setup</b><p>Choose a router integration after identifying its make and model. No fake device results are shown.</p></div></div>
+</section>
+<section class="section"><div class="section-head"><div><span class="eyebrow">04 / PERFORMANCE</span><h2>Internet speed</h2></div><span class="tag">THIS DEVICE ↔ RAIDER SERVER</span></div>
+<div class="speed-panel"><div class="speed-status"><span id="testState">● READY TO TEST</span><span id="testTime">—</span></div><div class="speed-grid"><div><label>DOWNLOAD</label><strong id="downloadValue">—</strong><small>Mbps</small></div><div><label>UPLOAD</label><strong id="uploadValue">—</strong><small>Mbps</small></div><div><label>PING</label><strong id="pingValue">—</strong><small>ms</small></div><div><label>JITTER</label><strong id="jitterValue">—</strong><small>ms</small></div></div><div class="progress"><i id="speedProgress"></i></div><div class="speed-bottom"><p id="testHint">Run a test to measure this device's connection.</p><button id="runTest" class="action">Start speed test <b>↗</b></button></div></div>
+</section>
+<section class="section"><div class="section-head"><div><span class="eyebrow">05 / TELEMETRY</span><h2>Network monitor</h2></div><span class="tag">TELEGRAM REPORTING</span></div>
+<div class="monitor"><div><span class="monitor-dot"></span><h3>Network change alerts</h3><p>While this website is open, Raider checks your public IP and ISP periodically. A change is sent to Telegram. Mobile browsers may pause checks in the background.</p><div class="monitor-data"><span>SERVER ISP <b id="serverIsp">—</b></span><span>SERVER DOWNLOAD <b id="serverDown">—</b></span><span>SERVER LATENCY <b id="serverLatency">—</b></span><span>LAST SERVER CHECK <b id="serverChecked">—</b></span></div></div><div class="monitor-actions"><b id="serverStatus">CHECKING</b><button id="refreshServer" class="action secondary">Refresh server</button></div></div>
+</section>
+<footer><span>RAIDER / NETWORK INTELLIGENCE</span><span>NEPAL TIME · UTC+05:45</span></footer>
+</main><div id="toast" role="status" aria-live="polite"></div><script src="/config.js"></script><script src="/app.js"></script>
 </body></html>
