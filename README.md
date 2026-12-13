@@ -35,3 +35,13 @@ For server-side periodic checks, configure an external scheduler to POST to `/ap
 
 ## Measurement notes
 Speed values are measured between the visitor's device and the Raider host. Results depend on host capacity, region, route, device and connection conditions; they are not guaranteed to equal the ISP's advertised line rate.
+
+
+## Advanced network tools
+- Packet-loss estimate and session availability from browser-to-Raider probes (not a continuous ISP-wide uptime SLA).
+- Local probe history with CSV export.
+- DNS resolution timing via the Raider hosting server.
+- Daily Telegram summary while the page is open and foregrounded; mobile browsers may suspend background timers.
+- IP/ISP lookup refresh shortcut.
+- Route/traceroute is shown as an explicit limitation because the current hosted runtime does not guarantee ICMP/UDP traceroute support. No fake hop results are generated.
+- Full nearby Wi-Fi scanning and router LAN device/ONU optical telemetry still require supported router APIs or a local integration; a cloud server cannot directly scan a private home LAN.
