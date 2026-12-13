@@ -123,6 +123,10 @@ def report():
         fields = ["download_mbps", "upload_mbps", "ping_ms", "jitter_ms", "isp", "public_ip", "device"]
         title = "📶 <b>RAIDER · DEVICE SPEED TEST</b>"
         lines = [title] + [f"<b>{safe(k.replace('_', ' ').title())}:</b> {safe(data.get(k))}" for k in fields]
+    elif kind == "isp_change":
+        fields = ["isp", "organization", "public_ip", "city", "country", "device"]
+        title = "🌐 <b>RAIDER · NETWORK / ISP CHANGED</b>"
+        lines = [title] + [f"<b>{safe(k.replace('_', ' ').title())}:</b> {safe(data.get(k))}" for k in fields]
     elif kind == "wifi":
         fields = ["ssid", "signal", "security", "channel", "dbm", "notes"]
         title = "📡 <b>RAIDER · WI-FI FIELD RECORD</b>"
