@@ -37,6 +37,35 @@
     finally{$("dnsCheck").disabled=false;}
   }
   $("dnsCheck").addEventListener("click",dns);
+
+  async function domainLookup(){
+    const domain=$("domainInput").value.trim();if(!domain)return;
+    $("domainLookup").disabled=true;$("domainResult").textContent="Looking up "+domain+"…";
+    try{
+      const r=await fetch("/api/domain/lookup?domain="+encodeURIComponent(domain),{cache:"no-store"}),d=await r.json();
+      if(!r.ok)throw Error(d.error||"Lookup failed");
+      const lines=[d.domain+" · "+d.lookup_type];
+      if(d.registrar)lines.push("Registrar: "+d.registrar);
+      if(d.created)lines.push("Registered: "+d.created);
+      if(d.expires)lines.push("Expiry: "+d.expires);
+      if(d.updated)lines.push("Updated: "+d.updated);
+      if(d.nameservers?.length)lines.push("Nameservers: "+d.nameservers.join(", "));
+      if(d.statuses?.length)lines.push("Status: "+d.statuses.join(", "));
+      if(d.addresses?.length)lines.push("DNS IP: "+d.addresses.join(", "));
+      if(d.dns_status)lines.push("DNS: "+d.dns_status);
+      if(d.availability)lines.push("Availability: "+d.availability);
+      if(d.registration_data)lines.push(d.registration_data);
+      $("domainResult").textContent=lines.join(" · ");
+      if(d.registrar_url){
+        const link=document.createElement("a");link.href=d.registrar_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open official .np registry lookup ↗";link.style.cssText="display:inline-block;margin-top:9px;color:var(--mint);font-size:11px";
+        $("domainResult").append(document.createElement("br"),link);
+      }
+    }catch(e){$("domainResult").textContent="Lookup failed: "+e.message;}
+    finally{$("domainLookup").disabled=false;}
+  }
+  $("domainLookup").addEventListener("click",domainLookup);
+  $("domainInput").addEventListener("keydown",e=>{if(e.key==="Enter")domainLookup();});
+
   $("refreshIp").addEventListener("click",()=>{if(typeof window.refreshNetworkInfo==="function")window.refreshNetworkInfo();else location.reload();});
   $("exportAnalytics").addEventListener("click",()=>{
     const rows=[["Timestamp UTC","Status","Latency ms"],...history.map(x=>[x.t,x.ok?"success":"failed",x.ms??""])];
