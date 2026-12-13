@@ -51,7 +51,7 @@
     if (!c) return;
     centerMarker = L.marker([c.latitude,c.longitude]).addTo(map).bindPopup(c.name);
     radiusCircle = L.circle([c.latitude,c.longitude], {radius:Number($("radius").value),color:"#53d8e8",fillColor:"#53d8e8",fillOpacity:.08,weight:2}).addTo(map);
-    map.setView([c.latitude,c.longitude], 18);
+    map.setView([c.latitude,c.longitude], 13);
   }
   async function request(path, options={}) {
     const headers = Object.assign({"Content-Type":"application/json"}, options.headers || {});
