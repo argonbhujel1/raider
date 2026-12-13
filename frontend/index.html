@@ -1,70 +1,51 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#080d18">
-  <meta name="description" content="Consent-based nearby device presence dashboard">
-  <title>UUCC Global Traffic Radar</title>
+  <meta name="description" content="Global road traffic intelligence with scheduled nearby congestion alerts to Telegram.">
+  <title>UUCC Traffic Radar</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#"><span class="brand-mark">◎</span><span>UUCC <b>TRAFFIC RADAR</b><small>GLOBAL ROAD FLOW INTELLIGENCE</small></span></a>
-    <div class="top-actions"><span class="live-dot"></span><span id="connection">DASHBOARD READY</span><button id="installBtn" class="ghost hidden">Install</button></div>
+    <a class="brand" href="#"><span class="brand-icon">U</span><span><b>UUCC</b><small>TRAFFIC RADAR</small></span></a>
+    <div class="top-status"><i></i><span>GLOBAL TRAFFIC INTELLIGENCE</span></div>
   </header>
-  <main class="shell">
-    <section class="intro">
-      <div><p class="eyebrow">LIVE MONITORING / CONSENT-BASED</p><h1>See the roads. <em>Know the flow.</em></h1><p class="muted">Live road congestion worldwide, with scheduled Telegram alerts for your saved area.</p></div>
-      <div class="refresh-box"><span class="live-dot"></span><div><b>60 SEC</b><small>REFRESH INTERVAL</small></div></div>
+  <main class="page">
+    <section class="hero">
+      <div><p class="eyebrow">ROAD FLOW MONITORING / TELEGRAM ALERTS</p><h1>Know before<br><em>the road gets stuck.</em></h1><p class="sub">Live traffic conditions around the world. Save one area and get notified on Telegram when severe congestion is detected nearby.</p></div>
+      <div class="hero-stat"><span class="pulse"></span><b>5 MIN</b><small>BACKGROUND CHECK</small></div>
     </section>
-    <section class="stats">
-      <article class="stat primary"><span>TRAFFIC LAYER</span><strong>LIVE</strong><small>TomTom road-flow overlay</small></article>
-      <article class="stat"><span>MAP MODE</span><strong>GLOBAL</strong><small>Pan and zoom worldwide</small></article>
-      <article class="stat"><span>TRAFFIC REFRESH</span><strong>45<small>s</small></strong><small>Tiles cached briefly</small></article>
-      <article class="stat"><span>LAST UPDATE</span><strong id="lastRefresh">—</strong><small>Map tiles refresh as you move</small></article>
-    </section>
-    <section class="workspace">
-      <div class="map-panel">
-        <div class="panel-head"><div><p class="eyebrow">GLOBAL ROAD NETWORK</p><h2>Live traffic map</h2></div><span class="pill"><i></i> TRAFFIC FLOW</span></div>
+    <section class="map-layout">
+      <div class="map-card">
+        <div class="map-head"><div><p class="eyebrow">LIVE ROAD NETWORK</p><h2>Traffic map</h2></div><span class="live-tag"><i></i> LIVE FLOW</span></div>
         <div id="map"></div>
-        <div class="map-legend"><span><i style="background:#27e57b"></i> Free flow</span><span><i style="background:#ffc105"></i> Slow</span><span><i style="background:#fb2d09"></i> Heavy congestion</span></div>
+        <div class="map-foot"><span><i class="green"></i>Free flow</span><span><i class="yellow"></i>Slow</span><span><i class="red"></i>Heavy traffic</span><small id="mapUpdated">Waiting for map…</small></div>
       </div>
-      <aside class="side-panel">
-        <div class="panel-head"><div><p class="eyebrow">MAP CONTROLS</p><h2>Explore traffic</h2></div></div>
-        <label class="field-label">CENTER MODE</label>
-        <div class="segmented"><button class="selected" data-center="live">My GPS</button><button data-center="fixed">Fixed point</button><button data-center="both">Both</button></div>
-        <div id="fixedFields" class="hidden">
-          <label class="field-label" for="fixedLat">FIXED LATITUDE</label><input id="fixedLat" type="number" step="any" placeholder="e.g. 26.665017">
-          <label class="field-label" for="fixedLon">FIXED LONGITUDE</label><input id="fixedLon" type="number" step="any" placeholder="e.g. 87.634281">
-          <button id="useMapCenter" class="ghost full">Use map center</button>
-        </div>
-        <label class="field-label" for="radius">MONITORING RADIUS</label><select id="radius"><option value="5000" selected>5 kilometers</option><option value="1000">1 kilometer</option><option value="2000">2 kilometers</option><option value="10000">10 kilometers</option><option value="20000">20 kilometers</option></select>
-        <label class="field-label" for="severeRatio">SEVERE TRAFFIC THRESHOLD</label><select id="severeRatio"><option value="0.4" selected>40% of normal speed or slower</option><option value="0.3">30% (very severe only)</option><option value="0.5">50% (more sensitive)</option></select>
-        <button id="saveTrafficAlerts" class="primary-btn full">Save fixed area & enable Telegram alerts</button>
-        <p class="hint">Choose Fixed point, use map center or enter coordinates, then save. The background checker runs independently of this page.</p>
-        <p id="trafficAlertStatus" class="status">Fixed-area alerts are not configured yet.</p>
-        <label class="field-label" for="apiKey">DASHBOARD API KEY (OPTIONAL)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Optional: enter dashboard API key">
-        <p class="hint">Traffic tiles do not require a dashboard key. This key is only for legacy participant tools.</p>
-        <button id="locateBtn" class="primary-btn full">◎ ◎ Recenter on my location</button>
-        <button id="refreshBtn" class="ghost full">Refresh map</button>
-        <button id="telegramTestBtn" class="ghost full">Send Telegram test message</button>
-        <p id="status" class="status" role="status">Choose a center and enter your API key to load detections.</p>
+      <aside class="control-card">
+        <p class="eyebrow">YOUR ALERT ZONE</p><h2>Set monitoring area</h2>
+        <p class="muted">Choose a fixed point on the map. Monitoring continues even after you close this website.</p>
+        <label for="apiKey">DASHBOARD API KEY</label><input id="apiKey" type="password" autocomplete="off" placeholder="Enter your API_KEY">
+        <div class="field-row"><div><label for="fixedLat">LATITUDE</label><input id="fixedLat" type="number" step="any" placeholder="26.665017"></div><div><label for="fixedLon">LONGITUDE</label><input id="fixedLon" type="number" step="any" placeholder="87.634281"></div></div>
+        <button id="useMapCenter" class="subtle-btn">◎ Use current map center</button>
+        <label for="radius">MONITORING RADIUS</label><select id="radius"><option value="5000">5 km · Recommended</option><option value="1000">1 km</option><option value="2000">2 km</option><option value="10000">10 km</option><option value="20000">20 km</option></select>
+        <label for="severeRatio">ALERT WHEN SPEED DROPS TO</label><select id="severeRatio"><option value="0.4">40% of normal speed (recommended)</option><option value="0.3">30% · Very severe only</option><option value="0.5">50% · More sensitive</option></select>
+        <button id="saveTrafficAlerts" class="save-btn">Save area & enable Telegram alerts <span>↗</span></button>
+        <button id="telegramTestBtn" class="subtle-btn">Send Telegram test message</button>
+        <p id="trafficAlertStatus" class="status" role="status">Enter your API key and choose a monitoring point.</p>
+        <div class="privacy-note"><b>How it works</b><span>TomTom checks road speed against its free-flow speed. Severe congestion triggers a Telegram alert. No nearby phone GPS is collected.</span></div>
       </aside>
     </section>
-    <section class="lower-grid">
-      <div class="list-panel"><div class="panel-head"><div><p class="eyebrow">LEGACY OPT-IN DEVICES</p><h2>Participating phones</h2></div><span id="deviceBadge" class="count-badge">0 devices</span></div>
-        <div class="table-wrap"><table><thead><tr><th>DEVICE</th><th>DISTANCE</th><th>GPS ACCURACY</th><th>LAST UPDATE</th></tr></thead><tbody id="deviceRows"><tr><td colspan="4" class="empty">No participating devices loaded yet.</td></tr></tbody></table></div>
-      </div>
-      <div class="join-panel"><p class="eyebrow">OPTIONAL DEVICE SHARING</p><h2>Participating devices</h2><p class="muted">A phone appears on the radar only after its user registers and grants location permission.</p>
-        <label class="consent"><input id="consent" type="checkbox"><span>I agree to share my device's GPS location with this radar dashboard while this page is active.</span></label>
-        <button id="joinBtn" class="primary-btn full">Register this phone</button><button id="stopBtn" class="ghost full">Stop sharing / revoke consent</button>
-        <p id="joinStatus" class="status">Location is not being shared.</p>
-      </div>
+    <section class="bottom-row">
+      <div><span class="eyebrow">AUTOMATIC MONITORING</span><h3>Works while you're away.</h3><p>The scheduled checker runs every five minutes using GitHub Actions. Your browser does not need to stay open.</p></div>
+      <div class="mini-metric"><b>30 min</b><span>repeat-alert cooldown</span></div>
+      <div class="mini-metric"><b>5 points</b><span>sampled within your area</span></div>
+      <div class="mini-metric"><b>Telegram</b><span>instant severe-traffic alert</span></div>
     </section>
-    <footer>UUCC GLOBAL TRAFFIC RADAR <span>·</span> Traffic-flow data, not individual phone tracking.</footer>
+    <footer><b>UUCC · TRAFFIC RADAR</b><span>Traffic intelligence, not individual phone tracking.</span></footer>
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="config.js"></script><script src="app.js"></script>
