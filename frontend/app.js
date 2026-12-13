@@ -86,8 +86,10 @@
     });
   }
   async function refresh() {
+    trafficLayer.redraw();
+    $("lastRefresh").textContent = new Date().toLocaleTimeString();
     const cs = centers();
-    if (!apiKey) return setStatus("Enter your dashboard API key to load detections.", true);
+    if (!apiKey) return setStatus("Traffic map refreshed. Dashboard API key is optional and only used for legacy opt-in device records.");
     if (!cs.length) return setStatus("Set your live GPS location or fixed coordinates first.", true);
     try {
       const scan = await request("/api/radar/scan", {method:"POST", body:JSON.stringify({
