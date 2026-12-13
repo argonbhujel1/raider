@@ -1,5 +1,5 @@
-const CACHE = "raider-network-v2";
-const CORE = ["/", "/index.html", "/styles.css", "/app.js", "/config.js", "/manifest.webmanifest", "/icon.svg"];
+const CACHE = "raider-network-v3";
+const CORE = ["/", "/index.html", "/styles.css", "/app.js", "/diagnostics.js", "/config.js", "/manifest.webmanifest", "/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
   self.skipWaiting();
