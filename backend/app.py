@@ -81,7 +81,7 @@ def server_network_probe():
         started = time.perf_counter()
         download = requests.get(
             "https://speed.cloudflare.com/__down",
-            params={"bytes": 1500000},
+            params={"bytes": 256000},
             timeout=20,
             headers={"Cache-Control": "no-cache"},
         )
