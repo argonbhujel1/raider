@@ -131,6 +131,26 @@ def report():
         fields = ["ssid", "signal", "security", "channel", "dbm", "notes"]
         title = "📡 <b>RAIDER · WI-FI FIELD RECORD</b>"
         lines = [title] + [f"<b>{safe(k.title())}:</b> {safe(data.get(k))}" for k in fields]
+    elif kind == "diagnostics":
+        title = "📡 <b>RAIDER · 1-MINUTE NETWORK DIAGNOSTICS</b>"
+        def metric(key, suffix=""):
+            value = data.get(key)
+            return "Unavailable" if value is None or value == "" else f"{safe(value)}{suffix}"
+        lines = [
+            title,
+            f"<b>Internet status:</b> {'Online' if data.get('online') else 'Offline'}",
+            f"<b>Average latency:</b> {metric('latency_avg_ms', ' ms')}",
+            f"<b>Latest latency:</b> {metric('latency_last_ms', ' ms')}",
+            f"<b>Jitter:</b> {metric('jitter_ms', ' ms')}",
+            f"<b>Connection quality:</b> {metric('quality_score', '/100')}",
+            f"<b>Connection type:</b> {safe(data.get('connection_type'))}",
+            f"<b>Estimated downlink:</b> {metric('downlink_mbps', ' Mbps')}",
+            f"<b>Browser RTT estimate:</b> {metric('browser_rtt_ms', ' ms')}",
+            f"<b>Data saver:</b> {'Enabled' if data.get('data_saver') else 'Disabled / not reported'}",
+            f"<b>Device:</b> {safe(data.get('device'))}",
+            f"<b>Recorded events on device:</b> {metric('event_count')}",
+            f"<b>Latest event:</b> {safe(data.get('latest_event'), 220)}",
+        ]
     else:
         return jsonify(error="Unsupported report type"), 400
     lines.append(f"<b>Time:</b> {safe(utc_now())}")
