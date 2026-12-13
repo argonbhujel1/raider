@@ -45,3 +45,11 @@ Speed values are measured between the visitor's device and the Raider host. Resu
 - IP/ISP lookup refresh shortcut.
 - Route/traceroute is shown as an explicit limitation because the current hosted runtime does not guarantee ICMP/UDP traceroute support. No fake hop results are generated.
 - Full nearby Wi-Fi scanning and router LAN device/ONU optical telemetry still require supported router APIs or a local integration; a cloud server cannot directly scan a private home LAN.
+
+
+## Huawei OLT master check
+- Dashboard action calls the fixed read-only CLI command sequence `enable`, `config`, `display ont info 0 all`.
+- Configure server-only environment variables: `OLT_HOST`, `OLT_SSH_PORT` (optional, defaults to 22), `OLT_USERNAME`, `OLT_PASSWORD`, `OLT_API_KEY`, and `OLT_HOST_KEY_SHA256`.
+- The dashboard user enters `OLT_API_KEY); the OLT password is never sent to the browser. SSH host-key pinning is required.
+- This feature does not accept arbitrary hosts or commands. It returns the raw CLI output and does not invent missing ONT counts or optical levels.
+- Important: `100.64.0.0/10` is shared address space and is not globally routable. A cloud host such as Render normally cannot connect to an ISP-private OLT on this range unless the hosting network has an authorized private route/VPN. If it cannot, deploy a trusted local bridge inside the OLT management network; do not expose OLT SSH directly to the public internet.
