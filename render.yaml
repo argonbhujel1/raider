@@ -15,15 +15,7 @@ services:
         sync: false
       - key: CRON_SECRET
         generateValue: true
-      - key: OLT_HOST
-        sync: false
-      - key: OLT_SSH_PORT
-        value: "22"
-      - key: OLT_USERNAME
-        sync: false
-      - key: OLT_PASSWORD
-        sync: false
       - key: OLT_API_KEY
         sync: false
-      - key: OLT_HOST_KEY_SHA256
+      - key: BRIDGE_TOKEN
         sync: false
