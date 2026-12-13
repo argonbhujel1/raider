@@ -75,7 +75,7 @@
       data_saver:conn?.saveData===true,
       event_count:samples.length,
       latest_event:latest?latest.type+" — "+latest.detail:"No events yet",
-      device:isApple?"iPhone / iOS":isAndroid?"Android":"Desktop / other"
+      device:/iPhone|iPad|iPod/i.test(navigator.userAgent)?"iPhone / iOS":/Android/i.test(navigator.userAgent)?"Android":"Desktop / other"
     };
     try{
       const r=await fetch("/api/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
