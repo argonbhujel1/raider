@@ -17,6 +17,21 @@
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 20, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
+  // Live TomTom traffic-flow overlay; the API key remains on the backend.
+  const trafficLayer = L.tileLayer(API + "/api/traffic/tiles/{z}/{x}/{y}.png", {
+    opacity: 0.88, maxZoom: 18, tileSize: 256, attribution: "Traffic data © TomTom"
+  }).addTo(map);
+
+  // Start near the dashboard operator; this does not locate other phones.
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      liveCenter = {latitude:pos.coords.latitude,longitude:pos.coords.longitude};
+      map.setView([liveCenter.latitude, liveCenter.longitude], 13);
+      drawCenters();
+      setStatus("Map centered on your location. Live traffic overlay enabled.");
+    }, () => setStatus("Location unavailable. Showing the default map; use the map to navigate."),
+    {enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+  }
 
   function getFixed() {
     const lat = Number($("fixedLat").value), lon = Number($("fixedLon").value);
