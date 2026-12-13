@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const KEY = "raider_diagnostics_v1";
   const MAX = 120;
-  let running = false, timer = null, samples = [];
+  let running = false, timer = null, reportTimer = null, samples = [];
   try { samples = JSON.parse(localStorage.getItem(KEY) || "[]"); if (!Array.isArray(samples)) samples=[]; } catch (_) { samples=[]; }
   const npt = value => new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kathmandu",dateStyle:"medium",timeStyle:"medium"}).format(new Date(value))+" NPT";
   const save = item => { samples.unshift(item); samples=samples.slice(0,MAX); localStorage.setItem(KEY,JSON.stringify(samples)); render(); };
@@ -55,8 +55,45 @@
       window.__raiderPreviousPing=ms;
     }catch(e){$("livePing").textContent="Failed";$("qualityScore").textContent="—";$("qualityLabel").textContent="Raider server unreachable";}
   }
-  function start(){if(running)return;running=true;$("monitorToggle").textContent="Pause monitoring";sample();timer=setInterval(sample,5000);}
-  function stop(){running=false;clearInterval(timer);timer=null;$("monitorToggle").textContent="Resume monitoring";}
+  async function sendMinuteReport(){
+    if(!running || !navigator.onLine)return;
+    const pings=window.__raiderPings||[];
+    const avg=pings.length?pings.reduce((a,b)=>a+b,0)/pings.length:null;
+    const jitter=pings.length>1?pings.slice(1).reduce((a,b,i)=>a+Math.abs(b-pings[i]),0)/(pings.length-1):null;
+    const conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+    const latest=samples[0]||null;
+    const payload={
+      type:"diagnostics",
+      online:navigator.onLine,
+      latency_avg_ms:avg===null?null:Number(avg.toFixed(1)),
+      latency_last_ms:pings.length?Number(pings[pings.length-1].toFixed(1)):null,
+      jitter_ms:jitter===null?null:Number(jitter.toFixed(1)),
+      quality_score:scoreFor(avg,jitter??0),
+      connection_type:conn?.effectiveType||"Not exposed",
+      downlink_mbps:Number.isFinite(conn?.downlink)?conn.downlink:null,
+      browser_rtt_ms:Number.isFinite(conn?.rtt)?conn.rtt:null,
+      data_saver:conn?.saveData===true,
+      event_count:samples.length,
+      latest_event:latest?latest.type+" — "+latest.detail:"No events yet",
+      device:isApple?"iPhone / iOS":isAndroid?"Android":"Desktop / other"
+    };
+    try{
+      const r=await fetch("/api/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const d=await r.json();
+      if(!r.ok||!d.telegram_sent)throw Error(d.error||"Telegram delivery failed");
+      log("1-minute Telegram report sent","Diagnostics summary delivered");
+    }catch(e){log("1-minute Telegram report failed",e.message);}
+  }
+  function start(){
+    if(running)return;
+    running=true;$("monitorToggle").textContent="Pause monitoring";
+    sample();timer=setInterval(sample,5000);
+    reportTimer=setInterval(sendMinuteReport,60000);
+  }
+  function stop(){
+    running=false;clearInterval(timer);clearInterval(reportTimer);timer=null;reportTimer=null;
+    $("monitorToggle").textContent="Resume monitoring";
+  }
   $("monitorToggle").addEventListener("click",()=>running?stop():start());
   addEventListener("online",()=>{connectionInfo();log("Internet reconnected","Browser reports online");if(running)sample();});
   addEventListener("offline",()=>{connectionInfo();log("Internet disconnected","Browser reports offline");});
