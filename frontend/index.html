@@ -5,35 +5,35 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#080d18">
   <meta name="description" content="Consent-based nearby device presence dashboard">
-  <title>Nearby Radar</title>
+  <title>UUCC Global Traffic Radar</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#"><span class="brand-mark">◎</span><span>NEARBY <b>RADAR</b><small>DEVICE PRESENCE INTELLIGENCE</small></span></a>
+    <a class="brand" href="#"><span class="brand-mark">◎</span><span>UUCC <b>TRAFFIC RADAR</b><small>GLOBAL ROAD FLOW INTELLIGENCE</small></span></a>
     <div class="top-actions"><span class="live-dot"></span><span id="connection">DASHBOARD READY</span><button id="installBtn" class="ghost hidden">Install</button></div>
   </header>
   <main class="shell">
     <section class="intro">
-      <div><p class="eyebrow">LIVE MONITORING / CONSENT-BASED</p><h1>Know what's <em>nearby.</em></h1><p class="muted">Monitor participating devices that have explicitly shared their GPS location.</p></div>
+      <div><p class="eyebrow">LIVE MONITORING / CONSENT-BASED</p><h1>See the roads. <em>Know the flow.</em></h1><p class="muted">Live road congestion and traffic flow, starting from your current map location.</p></div>
       <div class="refresh-box"><span class="live-dot"></span><div><b>60 SEC</b><small>REFRESH INTERVAL</small></div></div>
     </section>
     <section class="stats">
-      <article class="stat primary"><span>NEARBY DEVICES</span><strong id="nearbyCount">—</strong><small>Within selected radius</small></article>
-      <article class="stat"><span>ONLINE PARTICIPANTS</span><strong id="onlineCount">—</strong><small>Active in last 3 minutes</small></article>
-      <article class="stat"><span>SEARCH RADIUS</span><strong>100<small> m</small></strong><small>Adjustable up to 5 km</small></article>
-      <article class="stat"><span>LAST REFRESH</span><strong id="lastRefresh">—</strong><small>Automatic while dashboard is open</small></article>
+      <article class="stat primary"><span>TRAFFIC LAYER</span><strong>LIVE</strong><small>TomTom road-flow overlay</small></article>
+      <article class="stat"><span>MAP MODE</span><strong>GLOBAL</strong><small>Pan and zoom worldwide</small></article>
+      <article class="stat"><span>TRAFFIC REFRESH</span><strong>45<small>s</small></strong><small>Tiles cached briefly</small></article>
+      <article class="stat"><span>LAST UPDATE</span><strong id="lastRefresh">—</strong><small>Map tiles refresh as you move</small></article>
     </section>
     <section class="workspace">
       <div class="map-panel">
-        <div class="panel-head"><div><p class="eyebrow">GEOSPATIAL VIEW</p><h2>Live device map</h2></div><span class="pill"><i></i> GPS PRESENCE</span></div>
+        <div class="panel-head"><div><p class="eyebrow">GLOBAL ROAD NETWORK</p><h2>Live traffic map</h2></div><span class="pill"><i></i> TRAFFIC FLOW</span></div>
         <div id="map"></div>
-        <div class="map-legend"><span><i class="legend-you"></i> Radar center</span><span><i class="legend-device"></i> Participating phone</span><span><i class="legend-radius"></i> 100m boundary</span></div>
+        <div class="map-legend"><span><i style="background:#27e57b"></i> Free flow</span><span><i style="background:#ffc105"></i> Slow</span><span><i style="background:#fb2d09"></i> Heavy congestion</span></div>
       </div>
       <aside class="side-panel">
-        <div class="panel-head"><div><p class="eyebrow">RADAR CONTROL</p><h2>Configuration</h2></div></div>
+        <div class="panel-head"><div><p class="eyebrow">MAP CONTROLS</p><h2>Explore traffic</h2></div></div>
         <label class="field-label">CENTER MODE</label>
         <div class="segmented"><button class="selected" data-center="live">My GPS</button><button data-center="fixed">Fixed point</button><button data-center="both">Both</button></div>
         <div id="fixedFields" class="hidden">
@@ -42,25 +42,25 @@
           <button id="useMapCenter" class="ghost full">Use map center</button>
         </div>
         <label class="field-label" for="radius">RADIUS</label><select id="radius"><option value="100">100 meters</option><option value="250">250 meters</option><option value="500">500 meters</option><option value="1000">1 kilometer</option><option value="5000">5 kilometers</option></select>
-        <label class="field-label" for="apiKey">DASHBOARD API KEY</label><input id="apiKey" type="password" autocomplete="off" placeholder="Enter Render API_KEY">
-        <p class="hint">Your API key is kept in this browser tab's memory and sent only to your configured API.</p>
-        <button id="locateBtn" class="primary-btn full">◎ Use my current location</button>
-        <button id="refreshBtn" class="ghost full">Refresh now</button>
-        <button id="telegramTestBtn" class="ghost full">Send Telegram test</button>
+        <label class="field-label" for="apiKey">DASHBOARD API KEY (OPTIONAL)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Optional: enter dashboard API key">
+        <p class="hint">Traffic tiles do not require a dashboard key. This key is only for legacy participant tools.</p>
+        <button id="locateBtn" class="primary-btn full">◎ ◎ Recenter on my location</button>
+        <button id="refreshBtn" class="ghost full">Refresh map</button>
+        <button id="telegramTestBtn" class="ghost full">Test Telegram alerts (legacy)</button>
         <p id="status" class="status" role="status">Choose a center and enter your API key to load detections.</p>
       </aside>
     </section>
     <section class="lower-grid">
-      <div class="list-panel"><div class="panel-head"><div><p class="eyebrow">DETECTED PRESENCE</p><h2>Nearby participants</h2></div><span id="deviceBadge" class="count-badge">0 devices</span></div>
+      <div class="list-panel"><div class="panel-head"><div><p class="eyebrow">LEGACY OPT-IN DEVICES</p><h2>Participating phones</h2></div><span id="deviceBadge" class="count-badge">0 devices</span></div>
         <div class="table-wrap"><table><thead><tr><th>DEVICE</th><th>DISTANCE</th><th>GPS ACCURACY</th><th>LAST UPDATE</th></tr></thead><tbody id="deviceRows"><tr><td colspan="4" class="empty">No participating devices loaded yet.</td></tr></tbody></table></div>
       </div>
-      <div class="join-panel"><p class="eyebrow">JOIN THE RADAR</p><h2>Share your location</h2><p class="muted">A phone appears on the radar only after its user registers and grants location permission.</p>
+      <div class="join-panel"><p class="eyebrow">OPTIONAL DEVICE SHARING</p><h2>Participating devices</h2><p class="muted">A phone appears on the radar only after its user registers and grants location permission.</p>
         <label class="consent"><input id="consent" type="checkbox"><span>I agree to share my device's GPS location with this radar dashboard while this page is active.</span></label>
         <button id="joinBtn" class="primary-btn full">Register this phone</button><button id="stopBtn" class="ghost full">Stop sharing / revoke consent</button>
         <p id="joinStatus" class="status">Location is not being shared.</p>
       </div>
     </section>
-    <footer>NEARBY RADAR <span>·</span> Privacy-first device presence. No passive phone tracking.</footer>
+    <footer>UUCC GLOBAL TRAFFIC RADAR <span>·</span> Traffic-flow data, not individual phone tracking.</footer>
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="config.js"></script><script src="app.js"></script>
