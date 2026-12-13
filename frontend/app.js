@@ -83,10 +83,10 @@
   renderWifi();
 
   async function timedFetch(url,options={}){const start=performance.now();const response=await fetch(url,{...options,cache:"no-store"});if(!response.ok)throw Error("Request failed ("+response.status+")");return{response,elapsed:performance.now()-start};}
-  async function pingTest(){const values=[];for(let i=0;i<5;i++){const x=await timedFetch(API+"/api/ping?nonce="+Math.random());await x.response.json();values.push(x.elapsed);}return{average:values.reduce((a,b)=>a+b,0)/values.length,jitter:values.slice(1).reduce((a,b,i)=>a+Math.abs(b-values[i]),0)/(values.length-1)};}
+  async function pingTest(){const values=[];const target="https://www.cloudflare.com/cdn-cgi/trace";for(let i=0;i<7;i++){const start=performance.now();const response=await fetch(target+"?raider="+Date.now()+"-"+i,{mode:"no-cors",cache:"no-store"});if(response.type!=="opaque"&&!response.ok)throw Error("Ping endpoint unavailable");values.push(performance.now()-start);}values.sort((a,b)=>a-b);const trimmed=values.slice(1,-1);return{average:trimmed.reduce((a,b)=>a+b,0)/trimmed.length,jitter:trimmed.slice(1).reduce((a,b,i)=>a+Math.abs(b-trimmed[i]),0)/Math.max(1,trimmed.length-1)};}
   function randomBytes(size){const a=new Uint8Array(size);for(let i=0;i<size;i+=65536)crypto.getRandomValues(a.subarray(i,Math.min(i+65536,size)));return a;}
   async function speedTest(){
-    const btn=$("runTest");btn.disabled=true;$("testState").textContent="MEASURING…";$("speedProgress").style.width="8%";$("testHint").textContent="Measuring latency and jitter…";
+    const btn=$("runTest");btn.disabled=true;$("testState").textContent="MEASURING…";$("speedProgress").style.width="8%";$("testHint").textContent="Measuring nearby Cloudflare edge latency and jitter…";
     ["downloadValue","uploadValue","pingValue","jitterValue"].forEach(id=>$(id).textContent="—");
     try{
       const ping=await pingTest();$("pingValue").textContent=fmt(ping.average);$("jitterValue").textContent=fmt(ping.jitter);$("speedProgress").style.width="34%";
@@ -95,7 +95,7 @@
       $("downloadValue").textContent=fmt(downMbps);$("speedProgress").style.width="68%";$("testHint").textContent="Testing upload…";
       const upBytes=Number(window.RAIDER_CONFIG?.UPLOAD_BYTES||1500000);const up=await timedFetch(API+"/api/speed/upload",{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:randomBytes(upBytes)});await up.response.json();const upMbps=upBytes*8/(up.elapsed/1000)/1e6;
       $("uploadValue").textContent=fmt(upMbps);$("speedProgress").style.width="100%";$("testState").textContent="TEST COMPLETE";$("testTime").textContent=npt();
-      $("testHint").textContent="Measured between this device and the Raider server; not a direct ISP line-rate test.";
+      $("testHint").textContent="Ping is an HTTPS round-trip to a nearby Cloudflare edge, not ICMP ping. Download/upload are measured against the Raider server.";
       await sendTelegramReport({type:"speed",download_mbps:fmt(downMbps),upload_mbps:fmt(upMbps),ping_ms:fmt(ping.average),jitter_ms:fmt(ping.jitter),isp:$("ispName").textContent,public_ip:$("publicIp").textContent,device:$("deviceType").textContent});
     }catch(e){$("testState").textContent="TEST FAILED";$("testHint").textContent=e.message+" · Check connection and API server.";toast("Speed test failed: "+e.message);$("speedProgress").style.width="0%";}
     finally{btn.disabled=false;}
