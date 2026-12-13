@@ -26,6 +26,22 @@
     }
   }
 
+  async function sendTelegramReport(data) {
+    try {
+      const response = await fetch(API + "/api/report", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(data)
+      });
+      const result = await response.json();
+      if (!response.ok || !result.telegram_sent) throw new Error(result.error || "Telegram delivery failed");
+      return true;
+    } catch (error) {
+      toast("Saved locally, but Telegram report failed: " + error.message);
+      return false;
+    }
+  }
+
   async function timedFetch(url, options={}) {
     const started = performance.now();
     const response = await fetch(url, {...options, cache:"no-store"});
@@ -123,7 +139,12 @@
       addedAt:new Date().toISOString()
     });
     persist(); event.target.reset(); $("wifiSignal").value="medium";
-    toast("Wi-Fi network added to this device.");
+    toast("Wi-Fi network saved. Sending Telegram report…");
+    sendTelegramReport({
+      type:"wifi", ssid, signal:$("wifiSignal").value,
+      security:$("wifiSecurity").value, channel:$("wifiChannel").value,
+      dbm:$("wifiDbm").value, notes:$("wifiNotes").value
+    });
   });
   $("clearWifi").addEventListener("click",()=>{
     if(!networks.length) return;
