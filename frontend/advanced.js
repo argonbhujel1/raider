@@ -68,22 +68,55 @@
 
 
   const oltButton=$("oltMasterCheck");
+  const oltKey=()=>$("oltAccessKey").value.trim();
+  async function refreshBridgeStatus(){
+    const key=oltKey();
+    if(!key)return;
+    try{
+      const r=await fetch("/api/bridge/status",{headers:{"Authorization":"Bearer "+key},cache:"no-store"});
+      const d=await r.json();
+      if(r.ok){
+        const state=d.online?"Bridge online · "+(d.agent_id||"Windows agent"):"Bridge offline · Start the Windows agent on the ISP PC";
+        $("oltMasterStatus").textContent=state;
+      }
+    }catch(_){}
+  }
   if(oltButton)oltButton.addEventListener("click",async()=>{
-    const key=$("oltAccessKey").value.trim();
+    const key=oltKey();
     if(!key){$("oltMasterStatus").textContent="Enter the Raider OLT access key.";return;}
     oltButton.disabled=true;
-    $("oltMasterStatus").textContent="Connecting to Huawei OLT and running display ont info 0 all…";
     $("oltMasterOutput").hidden=true;
+    $("oltMasterStatus").textContent="Checking local bridge availability…";
     try{
-      const r=await fetch("/api/olt/master-check",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:"{}"});
-      const d=await r.json();
-      if(!r.ok)throw Error((d.error||"OLT check failed")+(d.hint?" · "+d.hint:""));
-      $("oltMasterOutput").textContent=d.output;
-      $("oltMasterOutput").hidden=false;
-      $("oltMasterStatus").textContent="Command completed · "+d.checked_at+" · Raw OLT output below.";
+      const headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"};
+      const statusResponse=await fetch("/api/bridge/status",{headers,cache:"no-store"});
+      const bridge=await statusResponse.json();
+      if(!statusResponse.ok)throw Error(bridge.error||"Bridge status unavailable");
+      if(!bridge.online)throw Error("Bridge offline. Turn on the Windows ISP PC and run the Raider Bridge Agent.");
+      $("oltMasterStatus").textContent="Bridge online · Sending read-only ONT request…";
+      const r=await fetch("/api/olt/master-check",{method:"POST",headers,body:"{}"});
+      const job=await r.json();
+      if(!r.ok)throw Error(job.error||"Could not create OLT check");
+      const deadline=Date.now()+90000;
+      while(Date.now()<deadline){
+        await new Promise(resolve=>setTimeout(resolve,2000));
+        const poll=await fetch("/api/olt/master-check/"+encodeURIComponent(job.job_id),{headers,cache:"no-store"});
+        const result=await poll.json();
+        if(result.status==="completed"&&result.output){
+          $("oltMasterOutput").textContent=result.output;
+          $("oltMasterOutput").hidden=false;
+          $("oltMasterStatus").textContent="OLT query completed via local bridge · "+new Date().toLocaleString();
+          return;
+        }
+        if(result.status==="failed"||!poll.ok)throw Error(result.error||"OLT bridge job failed");
+        $("oltMasterStatus").textContent="Bridge connected · OLT query "+(result.status||"running")+"…";
+      }
+      throw Error("OLT query timed out. Check the Windows bridge agent log.");
     }catch(e){$("oltMasterStatus").textContent=e.message;}
-    finally{oltButton.disabled=false;}
+    finally{oltButton.disabled=false;refreshBridgeStatus();}
   });
+  $("oltAccessKey").addEventListener("change",refreshBridgeStatus);
+  refreshBridgeStatus();
 
   $("refreshIp").addEventListener("click",()=>{if(typeof window.refreshNetworkInfo==="function")window.refreshNetworkInfo();else location.reload();});
   $("exportAnalytics").addEventListener("click",()=>{
