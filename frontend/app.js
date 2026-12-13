@@ -93,6 +93,12 @@
       $("testState").textContent = "TEST COMPLETE";
       $("testTime").textContent = new Date().toLocaleTimeString();
       $("testHint").textContent = "Measured between this device and the Raider API server. Results vary with server location and routing.";
+      await sendTelegramReport({
+        type:"speed", download_mbps:fmt(downloadMbps), upload_mbps:fmt(uploadMbps),
+        ping_ms:fmt(ping.average), jitter_ms:fmt(ping.jitter),
+        isp:$("ispName").textContent, public_ip:$("ispMeta").textContent,
+        device:$("deviceType").textContent
+      });
     } catch(error) {
       $("testState").textContent = "TEST FAILED";
       $("testHint").textContent = error.message + ". Check your connection or API server URL.";
@@ -131,20 +137,16 @@
     const ssid=$("wifiSsid").value.trim();
     if(!ssid) return;
     const rawDbm=$("wifiDbm").value.trim();
-    networks.unshift({
+    const record = {
       ssid, signal:$("wifiSignal").value, security:$("wifiSecurity").value,
       channel:$("wifiChannel").value.trim(),
       dbm:rawDbm && Number(rawDbm)<=0 ? Number(rawDbm) : "",
-      notes:$("wifiNotes").value.trim(),
-      addedAt:new Date().toISOString()
-    });
+      notes:$("wifiNotes").value.trim(), addedAt:new Date().toISOString()
+    };
+    networks.unshift(record);
     persist(); event.target.reset(); $("wifiSignal").value="medium";
     toast("Wi-Fi network saved. Sending Telegram report…");
-    sendTelegramReport({
-      type:"wifi", ssid, signal:$("wifiSignal").value,
-      security:$("wifiSecurity").value, channel:$("wifiChannel").value,
-      dbm:$("wifiDbm").value, notes:$("wifiNotes").value
-    });
+    sendTelegramReport({type:"wifi", ...record});
   });
   $("clearWifi").addEventListener("click",()=>{
     if(!networks.length) return;
