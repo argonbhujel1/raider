@@ -41,7 +41,7 @@ def telegram_send(message):
 
 
 def safe(value, limit=120):
-    return html.escape(str(value or "—")[:limit])
+    return html.escape(str("—" if value is None or value == "" else value)[:limit])
 
 
 def server_network_probe():
