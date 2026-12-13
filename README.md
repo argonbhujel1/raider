@@ -11,6 +11,7 @@ Raider is a responsive Progressive Web App and Flask API served from one Render 
 - Device-to-Raider-server download/upload speed test, ping and jitter.
 - Live five-second latency monitor, recent jitter estimate and connection quality indicator.
 - Local network event history for online/offline and browser connection changes, with CSV export.
+- Automatic one-minute Telegram diagnostics reports while the Raider page is open and monitoring is active; reports include latency, jitter, quality score, browser connection estimates and latest local event.
 - Browser-reported effective connection type, estimated downlink/RTT and data-saver status when supported.
 - Public IP / ISP / organization / city lookup.
 - Network-change Telegram alerts while the page is active; mobile browsers can suspend background timers.
