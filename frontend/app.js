@@ -26,6 +26,41 @@
     }
   }
 
+  const NETWORK_KEY = "raider_last_network_v1";
+  let networkCheckRunning = false;
+  async function checkNetworkChange() {
+    if (networkCheckRunning || !navigator.onLine) return;
+    networkCheckRunning = true;
+    try {
+      const response = await fetch("https://ipwho.is/", {cache:"no-store"});
+      const info = await response.json();
+      if (!info.success) return;
+      const current = {
+        ip: info.ip || "",
+        isp: info.connection?.isp || info.connection?.org || "Unknown",
+        organization: info.connection?.org || "Unknown",
+        city: info.city || "Unknown",
+        country: info.country || "Unknown"
+      };
+      const previous = JSON.parse(localStorage.getItem(NETWORK_KEY) || "null");
+      localStorage.setItem(NETWORK_KEY, JSON.stringify(current));
+      $("ispName").textContent = current.isp;
+      $("ispMeta").textContent = [current.ip, current.city, current.country].filter(Boolean).join(" · ");
+      if (previous && (previous.ip !== current.ip || previous.isp !== current.isp)) {
+        await sendTelegramReport({
+          type:"isp_change", isp:current.isp, organization:current.organization,
+          public_ip:current.ip, city:current.city, country:current.country,
+          device:$("deviceType").textContent
+        });
+        toast("New network detected. Telegram alert sent.");
+      }
+    } catch (_) {
+      // Best-effort lookup; PWA remains usable when provider lookup is unavailable.
+    } finally {
+      networkCheckRunning = false;
+    }
+  }
+
   async function sendTelegramReport(data) {
     try {
       const response = await fetch(API + "/api/report", {
@@ -173,7 +208,10 @@
   }
   $("refreshServer").addEventListener("click",refreshServer);
   $("connectionLabel").textContent=navigator.onLine?"CLIENT ONLINE":"CLIENT OFFLINE";
-  detectISP(); refreshServer();
+  detectISP(); checkNetworkChange(); refreshServer();
+  window.addEventListener("online", checkNetworkChange);
+  window.addEventListener("focus", checkNetworkChange);
+  setInterval(checkNetworkChange, 60000);
 
   let installPrompt=null;
   window.addEventListener("beforeinstallprompt",event=>{
