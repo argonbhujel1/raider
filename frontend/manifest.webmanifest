@@ -1,6 +1,6 @@
 {
-  "name": "Nearby Radar",
-  "short_name": "Radar",
+  "name": "UUCC Traffic Radar",
+  "short_name": "Traffic Radar",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#080d18",
