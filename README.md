@@ -26,3 +26,17 @@ The backend sends instant enter/leave alerts when the radar scan detects a trans
 ## Privacy and limits
 
 Only explicitly consented participants are included. A phone appears only after its user opens the site, accepts the consent checkbox, grants browser GPS permission, and shares location. Device IDs are random browser IDs, not IMEI or serial numbers. Browser geolocation updates generally require the page to remain active; mobile OS background restrictions apply. Passive Wi-Fi/Bluetooth discovery of arbitrary phones is not implemented.
+
+
+## Global traffic radar
+
+The dashboard overlays TomTom live traffic-flow raster tiles on the Leaflet world map. On load, the browser asks for the dashboard operator's own location and recenters the map there if allowed. This does not locate nearby phones or collect other people's device GPS.
+
+For the separate `nearbyphone1` Vercel backend project:
+- Keep Root Directory set to `backend`.
+- Add `TOMTOM_API_KEY` as a Production environment variable using a key from the TomTom developer portal.
+- Redeploy the backend after saving the variable.
+- The backend proxies traffic tiles at `/api/traffic/tiles/{z}/{x}/{y}.png`, keeping the TomTom key out of browser code.
+- Traffic tiles use TomTom's relative congestion styling. Green indicates near free-flow, yellow/orange indicates slower flow, and red indicates heavy congestion/closures where data is available.
+
+TomTom traffic coverage varies by road and region. Blank roads mean traffic data is unavailable at that zoom/location; they must not be interpreted as clear roads. The tile overlay is refreshed as the map is moved and when the dashboard's Refresh map button is used.
