@@ -1,6 +1,6 @@
-// Same-origin API: the Flask backend and frontend are deployed together on Vercel.
+// Frontend and backend are deployed as separate Vercel projects.
 window.NEARBY_RADAR_CONFIG = {
-  API_BASE_URL: "",
+  API_BASE_URL: "https://nearbyphone1.vercel.app",
   DEFAULT_RADIUS_METERS: 100,
   REFRESH_INTERVAL_MS: 60000
 };
