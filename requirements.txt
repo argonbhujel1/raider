@@ -3,3 +3,4 @@ gunicorn==23.0.0
 Flask-Cors==6.0.1
 python-dotenv==1.1.1
 requests==2.32.4
+paramiko==3.5.1
