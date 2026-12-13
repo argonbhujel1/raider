@@ -1,52 +1,96 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#080d18">
-  <meta name="description" content="Global road traffic intelligence with scheduled nearby congestion alerts to Telegram.">
-  <title>UUCC Traffic Radar</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080b12">
+  <meta name="description" content="Raider Network Intelligence — speed tests, ISP information and manual Wi-Fi discovery.">
+  <title>Raider — Network Intelligence</title>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
-    <a class="brand" href="#"><span class="brand-icon">U</span><span><b>UUCC</b><small>TRAFFIC RADAR</small></span></a>
-    <div class="top-status"><i></i><span>GLOBAL TRAFFIC INTELLIGENCE</span></div>
+    <a class="brand" href="/" aria-label="Raider home"><span class="brand-mark"><i></i><i></i><i></i></span><span>RAIDER<small>NETWORK INTELLIGENCE</small></span></a>
+    <div class="top-right"><span class="live-dot"></span><span id="connectionLabel">CONNECTING</span><button id="installBtn" class="install-btn" hidden>Install app</button></div>
   </header>
-  <main class="page">
-    <section class="hero">
-      <div><p class="eyebrow">ROAD FLOW MONITORING / TELEGRAM ALERTS</p><h1>Know before<br><em>the road gets stuck.</em></h1><p class="sub">Live traffic conditions around the world. Save one area and get notified on Telegram when severe congestion is detected nearby.</p></div>
-      <div class="hero-stat"><span class="pulse"></span><b>5 MIN</b><small>BACKGROUND CHECK</small></div>
+  <main class="shell">
+    <section class="intro">
+      <div class="kicker"><span>01</span> NETWORK DIAGNOSTICS / PERSONAL TOOLKIT</div>
+      <h1>Your network.<br><em>Understood.</em></h1>
+      <p>Measure your connection, identify your internet provider and keep a manual field log of nearby Wi-Fi networks.</p>
     </section>
-    <section class="map-layout">
-      <div class="map-card">
-        <div class="map-head"><div><p class="eyebrow">LIVE ROAD NETWORK</p><h2>Traffic map</h2></div><span class="live-tag"><i></i> LIVE FLOW</span></div>
-        <div id="map"></div>
-        <div class="map-foot"><span><i class="green"></i>Free flow</span><span><i class="yellow"></i>Slow</span><span><i class="red"></i>Heavy traffic</span><small id="mapUpdated">Waiting for map…</small></div>
+
+    <section class="overview-grid">
+      <article class="metric-panel">
+        <div class="panel-top"><span class="eyebrow">YOUR DEVICE</span><span class="pill" id="deviceStatus">BROWSER CONNECTED</span></div>
+        <div class="device-name" id="deviceType">iPhone / Safari</div>
+        <div class="device-meta" id="deviceMeta">Checking connection details…</div>
+      </article>
+      <article class="metric-panel provider-panel">
+        <div class="panel-top"><span class="eyebrow">INTERNET PROVIDER</span><span class="provider-icon">↗</span></div>
+        <div class="provider-name" id="ispName">Detecting provider…</div>
+        <div class="device-meta" id="ispMeta">Public IP and network organization</div>
+      </article>
+    </section>
+
+    <section class="section-block">
+      <div class="section-heading"><div><div class="kicker"><span>02</span> PERFORMANCE</div><h2>Speed test</h2></div><span class="section-note">DEVICE ↔ RAIDER API</span></div>
+      <div class="speed-card">
+        <div class="speed-topline"><span id="testState"><i class="tiny-dot"></i> READY TO TEST</span><span id="testTime">—</span></div>
+        <div class="speed-readings">
+          <div class="speed-reading"><span>DOWNLOAD</span><strong id="downloadValue">—</strong><small>Mbps</small></div>
+          <div class="speed-reading"><span>UPLOAD</span><strong id="uploadValue">—</strong><small>Mbps</small></div>
+          <div class="speed-reading"><span>LATENCY</span><strong id="pingValue">—</strong><small>ms</small></div>
+          <div class="speed-reading"><span>JITTER</span><strong id="jitterValue">—</strong><small>ms</small></div>
+        </div>
+        <div class="speed-meter"><div id="speedProgress"></div></div>
+        <div class="speed-actions"><p id="testHint">Run a test to measure this device's connection to the Raider server.</p><button id="runTest" class="primary-btn"><span>Run speed test</span><b>↗</b></button></div>
       </div>
-      <aside class="control-card">
-        <p class="eyebrow">YOUR ALERT ZONE</p><h2>Set monitoring area</h2>
-        <p class="muted">Choose a fixed point on the map. Monitoring continues even after you close this website.</p>
-        <label for="apiKey">DASHBOARD API KEY</label><input id="apiKey" type="password" autocomplete="off" placeholder="Enter your API_KEY">
-        <div class="field-row"><div><label for="fixedLat">LATITUDE</label><input id="fixedLat" type="number" step="any" placeholder="26.665017"></div><div><label for="fixedLon">LONGITUDE</label><input id="fixedLon" type="number" step="any" placeholder="87.634281"></div></div>
-        <button id="useMapCenter" class="subtle-btn">◎ Use current map center</button>
-        <label for="radius">MONITORING RADIUS</label><select id="radius"><option value="5000">5 km · Recommended</option><option value="1000">1 km</option><option value="2000">2 km</option><option value="10000">10 km</option><option value="20000">20 km</option></select>
-        <label for="severeRatio">ALERT WHEN SPEED DROPS TO</label><select id="severeRatio"><option value="0.4">40% of free-flow speed (recommended)</option><option value="0.3">30% · Very severe only</option><option value="0.5">50% · More sensitive</option></select>
-        <button id="saveTrafficAlerts" class="save-btn">Save area & enable Telegram alerts <span>↗</span></button>
-        <button id="telegramTestBtn" class="subtle-btn">Send Telegram test message</button>
-        <p id="trafficAlertStatus" class="status" role="status">Enter your API key and choose a monitoring point.</p>
-        <div class="privacy-note"><b>How it works</b><span>TomTom checks road speed against its free-flow speed. Severe congestion triggers a Telegram alert. No nearby phone GPS is collected.</span></div>
-      </aside>
     </section>
-    <section class="bottom-row">
-      <div><span class="eyebrow">AUTOMATIC MONITORING</span><h3>Works while you're away.</h3><p>The scheduled checker runs every five minutes using GitHub Actions. Your browser does not need to stay open.</p></div>
-      <div class="mini-metric"><b>30 min</b><span>repeat-alert cooldown</span></div>
-      <div class="mini-metric"><b>5 points</b><span>sampled within your area</span></div>
-      <div class="mini-metric"><b>Telegram</b><span>instant severe-traffic alert</span></div>
+
+    <section class="section-block">
+      <div class="section-heading"><div><div class="kicker"><span>03</span> WI-FI FIELD NOTES</div><h2>Nearby Wi-Fi finder</h2></div><span class="section-note">MANUAL DISCOVERY</span></div>
+      <div class="wifi-layout">
+        <div class="wifi-info">
+          <div class="wifi-symbol">⌁</div><h3>Find. Record. Compare.</h3>
+          <p>On iPhone, open <b>Settings → Wi-Fi</b> to see nearby networks. Add the network details here manually. iOS does not let a website scan nearby SSIDs or read their real signal dBm.</p>
+          <div class="signal-legend"><span><i class="sig strong"></i> Strong</span><span><i class="sig medium"></i> Fair</span><span><i class="sig weak"></i> Weak</span></div>
+          <p class="privacy-line">Your saved Wi-Fi notes stay in this browser on this device.</p>
+        </div>
+        <form id="wifiForm" class="wifi-form">
+          <label>NETWORK NAME (SSID)<input id="wifiSsid" maxlength="80" required placeholder="e.g. Home Wi-Fi"></label>
+          <div class="form-row">
+            <label>SIGNAL QUALITY<select id="wifiSignal"><option value="strong">Strong</option><option value="medium" selected>Fair</option><option value="weak">Weak</option><option value="unknown">Unknown</option></select></label>
+            <label>SECURITY<select id="wifiSecurity"><option>WPA2 / WPA3</option><option>WPA</option><option>Open</option><option>Unknown</option></select></label>
+          </div>
+          <div class="form-row">
+            <label>CHANNEL<input id="wifiChannel" inputmode="numeric" placeholder="Optional"></label>
+            <label>RSSI dBm<input id="wifiDbm" type="number" min="-120" max="0" placeholder="Optional"></label>
+          </div>
+          <label>NOTES<input id="wifiNotes" maxlength="120" placeholder="Location, router, provider…"></label>
+          <button class="outline-btn" type="submit">＋ Add network to field log</button>
+          <p class="form-hint">Only enter dBm if you obtained it from a router or a separate diagnostic tool. iPhone Safari cannot read it directly.</p>
+        </form>
+      </div>
+      <div class="saved-head"><h3>Saved networks <span id="wifiCount">0</span></h3><button id="clearWifi" class="text-btn" type="button">Clear all</button></div>
+      <div id="wifiList" class="wifi-list"><div class="empty-state">No networks recorded yet. Add one from the form above.</div></div>
     </section>
-    <footer><b>UUCC · TRAFFIC RADAR</b><span>Traffic intelligence, not individual phone tracking.</span></footer>
+
+    <section class="section-block server-section">
+      <div class="section-heading"><div><div class="kicker"><span>04</span> BACKGROUND TELEMETRY</div><h2>Server monitor</h2></div><span class="section-note">TELEGRAM · 1 MIN TARGET</span></div>
+      <div class="server-card">
+        <div class="server-copy"><span class="server-pulse"></span><div><h3>Always-on network checks</h3><p>The server checks its own internet connection, ISP, public IP, latency and download throughput, then sends a report to your Telegram chat.</p></div></div>
+        <div class="server-status"><span id="serverStatus">CHECKING SERVER</span><button id="refreshServer" class="outline-btn">Refresh status</button></div>
+        <div class="server-details"><div><small>SERVER ISP</small><b id="serverIsp">—</b></div><div><small>SERVER DOWNLOAD</small><b id="serverDown">—</b></div><div><small>SERVER LATENCY</small><b id="serverLatency">—</b></div><div><small>LAST CHECK</small><b id="serverChecked">—</b></div></div>
+        <p class="server-disclaimer">This is the hosting server's connection, not your iPhone's home/mobile network. One-minute Telegram delivery requires an external scheduler configured to call the protected monitor endpoint every minute.</p>
+      </div>
+    </section>
+    <footer><span>RAIDER / NETWORK INTELLIGENCE</span><span>BUILT FOR CLARITY · NOT SURVEILLANCE</span></footer>
   </main>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="config.js"></script><script src="app.js"></script>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/config.js"></script><script src="/app.js"></script>
 </body></html>
