@@ -1,224 +1,182 @@
+import html
 import os
-import math
 import secrets
-from datetime import datetime, timezone, timedelta
-from functools import wraps
+import time
+from datetime import datetime, timezone
 
 import requests
-from dotenv import load_dotenv
-from flask import Flask, jsonify, request, Response
+from flask import Flask, Response, jsonify, request
 from flask_cors import CORS
-from flask_sqlalchemy import SQLAlchemy
+from dotenv import load_dotenv
 
 load_dotenv()
 app = Flask(__name__)
-database_url = os.getenv("DATABASE_URL", "sqlite:///traffic_radar.db")
-if database_url.startswith("postgres://"):
-    database_url = database_url.replace("postgres://", "postgresql://", 1)
-app.config.update(SQLALCHEMY_DATABASE_URI=database_url, SQLALCHEMY_TRACK_MODIFICATIONS=False)
-db = SQLAlchemy(app)
-CORS(app, resources={r"/api/*": {"origins": [x.strip() for x in os.getenv("CORS_ORIGINS", "*").split(",") if x.strip()] or "*"}})
+app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
+CORS(app, resources={r"/api/*": {"origins": "*"}})
 
-API_KEY = os.getenv("API_KEY", "").strip()
 BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
-TOMTOM_API_KEY = os.getenv("TOMTOM_API_KEY", "").strip()
 CRON_SECRET = os.getenv("CRON_SECRET", "").strip()
+FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "*").strip()
 
 
-def now():
-    return datetime.now(timezone.utc)
-
-
-class TrafficAlertConfig(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    latitude = db.Column(db.Float, nullable=False)
-    longitude = db.Column(db.Float, nullable=False)
-    radius_m = db.Column(db.Integer, nullable=False, default=5000)
-    severe_ratio = db.Column(db.Float, nullable=False, default=0.40)
-    enabled = db.Column(db.Boolean, nullable=False, default=True)
-    last_alert_at = db.Column(db.DateTime(timezone=True))
-    last_severe = db.Column(db.Boolean, nullable=False, default=False)
-    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)
-
-
-def admin_required(fn):
-    @wraps(fn)
-    def wrapped(*args, **kwargs):
-        supplied = request.headers.get("X-API-Key", "")
-        if not API_KEY or not secrets.compare_digest(supplied, API_KEY):
-            return jsonify(error="Unauthorized"), 401
-        return fn(*args, **kwargs)
-    return wrapped
+def utc_now():
+    return datetime.now(timezone.utc).isoformat()
 
 
 def telegram_send(message):
-    if not (BOT_TOKEN and CHAT_ID):
+    if not BOT_TOKEN or not CHAT_ID:
         return False, "Telegram credentials are not configured"
     try:
-        response = requests.post(
+        r = requests.post(
             f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
             json={"chat_id": CHAT_ID, "text": message, "parse_mode": "HTML", "disable_web_page_preview": True},
-            timeout=10,
+            timeout=15,
         )
-        payload = response.json()
-        if response.ok and payload.get("ok"):
+        payload = r.json()
+        if r.ok and payload.get("ok"):
             return True, None
-        return False, str(payload.get("description", "Telegram API rejected message"))[:300]
+        return False, payload.get("description", "Telegram API error")
     except (requests.RequestException, ValueError) as exc:
-        return False, str(exc)[:300]
+        return False, str(exc)[:240]
+
+
+def server_network_probe():
+    result = {
+        "checked_at": utc_now(),
+        "status": "online",
+        "public_ip": "Unavailable",
+        "isp": "Unavailable",
+        "organization": "Unavailable",
+        "location": "Unavailable",
+        "download_mbps": None,
+        "latency_ms": None,
+    }
+    start = time.perf_counter()
+    try:
+        trace = requests.get("https://www.cloudflare.com/cdn-cgi/trace", timeout=12)
+        trace.raise_for_status()
+        result["latency_ms"] = round((time.perf_counter() - start) * 1000, 1)
+        for line in trace.text.splitlines():
+            if line.startswith("ip="):
+                result["public_ip"] = line.split("=", 1)[1][:64]
+    except requests.RequestException:
+        result["status"] = "degraded"
+
+    try:
+        info = requests.get(
+            "http://ip-api.com/json/",
+            params={"fields": "status,query,isp,org,country,city"},
+            timeout=8,
+        ).json()
+        if info.get("status") == "success":
+            result["public_ip"] = info.get("query") or result["public_ip"]
+            result["isp"] = info.get("isp") or "Unavailable"
+            result["organization"] = info.get("org") or "Unavailable"
+            result["location"] = ", ".join(x for x in [info.get("city"), info.get("country")] if x) or "Unavailable"
+    except (requests.RequestException, ValueError):
+        pass
+
+    try:
+        started = time.perf_counter()
+        download = requests.get(
+            "https://speed.cloudflare.com/__down",
+            params={"bytes": 1500000},
+            timeout=20,
+            headers={"Cache-Control": "no-cache"},
+        )
+        download.raise_for_status()
+        elapsed = max(time.perf_counter() - started, 0.001)
+        result["download_mbps"] = round((len(download.content) * 8 / elapsed) / 1_000_000, 2)
+    except requests.RequestException:
+        result["status"] = "degraded"
+    return result
+
+
+@app.get("/")
+def root():
+    return jsonify(service="Raider Network Intelligence API", status="ok")
 
 
 @app.get("/health")
 def health():
-    return jsonify(status="ok", service="uucc-traffic-radar")
+    return jsonify(status="ok", service="raider-network-intelligence", timestamp=utc_now())
 
 
-@app.get("/api/traffic/tiles/<int:z>/<int:x>/<int:y>.png")
-def traffic_tile(z, x, y):
-    if not TOMTOM_API_KEY:
-        return jsonify(error="Traffic provider is not configured. Set TOMTOM_API_KEY."), 503
-    if z < 0 or z > 18 or x < 0 or y < 0 or x >= 2 ** z or y >= 2 ** z:
-        return jsonify(error="Invalid tile coordinates"), 400
-    url = f"https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/{z}/{x}/{y}.png"
+@app.get("/api/ping")
+def ping():
+    return jsonify(ok=True, timestamp=time.time())
+
+
+@app.get("/api/speed/download")
+def speed_download():
     try:
-        upstream = requests.get(url, params={"key": TOMTOM_API_KEY, "tileSize": 256}, timeout=10)
-        if not upstream.ok:
-            return jsonify(error=f"Traffic provider returned {upstream.status}"), 502
-        return Response(upstream.content, mimetype="image/png", headers={"Cache-Control": "public, max-age=45"})
-    except requests.RequestException:
-        return jsonify(error="Traffic provider is temporarily unavailable"), 502
-
-
-@app.get("/api/traffic/alert-settings")
-@admin_required
-def get_alert_settings():
-    cfg = db.session.get(TrafficAlertConfig, 1)
-    if not cfg:
-        return jsonify(configured=False, enabled=False, radius_m=5000, severe_ratio=0.40)
-    return jsonify(
-        configured=True, enabled=cfg.enabled, latitude=cfg.latitude, longitude=cfg.longitude,
-        radius_m=cfg.radius_m, severe_ratio=cfg.severe_ratio,
-        last_alert_at=cfg.last_alert_at.isoformat() if cfg.last_alert_at else None,
+        size = int(request.args.get("bytes", "5000000"))
+    except ValueError:
+        return jsonify(error="Invalid byte count"), 400
+    if size < 1024 or size > 10 * 1024 * 1024:
+        return jsonify(error="Download size must be between 1 KB and 10 MB"), 400
+    payload = secrets.token_bytes(size)
+    return Response(
+        payload,
+        mimetype="application/octet-stream",
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            "Pragma": "no-cache",
+            "Access-Control-Expose-Headers": "Content-Length",
+        },
     )
 
 
-@app.post("/api/traffic/alert-settings")
-@admin_required
-def save_alert_settings():
-    data = request.get_json(silent=True) or {}
-    try:
-        lat, lon = float(data["latitude"]), float(data["longitude"])
-        radius, ratio = int(data.get("radius_m", 5000)), float(data.get("severe_ratio", 0.40))
-    except (KeyError, TypeError, ValueError):
-        return jsonify(error="Latitude, longitude, radius and threshold are required"), 400
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-        return jsonify(error="Invalid coordinates"), 400
-    if not 500 <= radius <= 20000:
-        return jsonify(error="Radius must be between 500 and 20000 metres"), 400
-    if not 0.1 <= ratio <= 0.7:
-        return jsonify(error="Severe threshold must be between 0.1 and 0.7"), 400
-    cfg = db.session.get(TrafficAlertConfig, 1) or TrafficAlertConfig(id=1)
-    cfg.latitude, cfg.longitude, cfg.radius_m = lat, lon, radius
-    cfg.severe_ratio, cfg.enabled, cfg.updated_at = ratio, bool(data.get("enabled", True)), now()
-    db.session.add(cfg)
-    db.session.commit()
-    return jsonify(ok=True, message="Fixed traffic alert area saved", enabled=cfg.enabled)
+@app.post("/api/speed/upload")
+def speed_upload():
+    size = request.content_length or 0
+    if size < 1024 or size > 10 * 1024 * 1024:
+        return jsonify(error="Upload size must be between 1 KB and 10 MB"), 400
+    received = request.get_data(cache=False)
+    return jsonify(ok=True, received_bytes=len(received), timestamp=utc_now())
 
 
-@app.post("/api/telegram/test")
-@admin_required
-def telegram_test():
-    ok, error = telegram_send("✅ <b>UUCC Traffic Radar connected</b>\nTelegram notifications are configured successfully.")
-    if not ok:
-        return jsonify(ok=False, error=error), 502
-    return jsonify(ok=True, message="Test message sent to Telegram")
+@app.get("/api/server/probe")
+def server_probe():
+    return jsonify(server_network_probe())
 
 
-@app.post("/api/cron/traffic-check")
-def scheduled_traffic_check():
-    supplied = request.headers.get("Authorization", "").replace("Bearer ", "", 1)
+@app.post("/api/monitor/check")
+def monitor_check():
+    supplied = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
     if not CRON_SECRET or not secrets.compare_digest(supplied, CRON_SECRET):
         return jsonify(error="Unauthorized scheduler"), 401
-    cfg = db.session.get(TrafficAlertConfig, 1)
-    if not cfg or not cfg.enabled:
-        return jsonify(ok=True, skipped=True, reason="Traffic alerts are not configured or disabled")
-    if not TOMTOM_API_KEY:
-        return jsonify(error="TOMTOM_API_KEY is not configured"), 503
 
-    lat_step = (cfg.radius_m / 1000.0) / 111.0
-    lon_step = (cfg.radius_m / 1000.0) / max(20.0, 111.0 * math.cos(math.radians(cfg.latitude)))
-    points = [
-        (cfg.latitude, cfg.longitude),
-        (cfg.latitude + lat_step, cfg.longitude),
-        (cfg.latitude - lat_step, cfg.longitude),
-        (cfg.latitude, cfg.longitude + lon_step),
-        (cfg.latitude, cfg.longitude - lon_step),
-    ]
-    segments = []
-    for lat, lon in points:
-        try:
-            response = requests.get(
-                "https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json",
-                params={"key": TOMTOM_API_KEY, "point": f"{lat:.6f},{lon:.6f}", "unit": "kmph"},
-                timeout=8,
-            )
-            response.raise_for_status()
-            flow = (response.json() or {}).get("flowSegmentData", {})
-            current = float(flow.get("currentSpeed", 0))
-            free = float(flow.get("freeFlowSpeed", 0))
-            confidence = float(flow.get("confidence", 0))
-            if free > 0 and confidence >= 0.35:
-                segments.append({
-                    "ratio": current / free, "confidence": confidence,
-                    "closed": bool(flow.get("roadClosure", False)),
-                    "current": current, "free": free,
-                })
-        except (requests.RequestException, ValueError, TypeError):
-            continue
+    probe = server_network_probe()
+    if not BOT_TOKEN or not CHAT_ID:
+        return jsonify(ok=False, probe=probe, error="Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID"), 503
 
-    if not segments:
-        return jsonify(ok=False, error="No reliable traffic-flow data returned; no alert was sent"), 502
-
-    severe = [s for s in segments if s["closed"] or s["ratio"] <= cfg.severe_ratio]
-    is_severe = len(severe) >= 2 or (len(segments) == 1 and len(severe) == 1)
-    last_alert = cfg.last_alert_at
-    if last_alert and last_alert.tzinfo is None:
-        last_alert = last_alert.replace(tzinfo=timezone.utc)
-    cooldown_passed = not last_alert or (now() - last_alert).total_seconds() >= 1800
-    sent = False
-
-    if is_severe and cooldown_passed:
-        average_ratio = sum(s["ratio"] for s in severe) / len(severe)
-        message = "\n".join([
-            "🚨 <b>UUCC NEARBY TRAFFIC ALERT</b>",
-            "<b>Severe congestion detected in your saved area.</b>",
-            f"Severely affected sampled roads: <b>{len(severe)} / {len(segments)}</b>",
-            f"Average speed vs free flow: <b>{average_ratio * 100:.0f}%</b>",
-            f"Monitoring radius: <b>{cfg.radius_m / 1000:g} km</b>",
-            f"Map: https://www.google.com/maps?q={cfg.latitude:.6f},{cfg.longitude:.6f}",
-            f"Checked: {now().strftime('%Y-%m-%d %H:%M UTC')}",
-        ])
-        sent, error = telegram_send(message)
-        if not sent:
-            return jsonify(ok=False, error=error or "Telegram notification failed", severe=True), 502
-        cfg.last_alert_at = now()
-
-    cfg.last_severe, cfg.updated_at = is_severe, now()
-    db.session.add(cfg)
-    db.session.commit()
-    return jsonify(
-        ok=True, severe=is_severe, alert_sent=sent,
-        sampled_segments=len(segments), severe_segments=len(severe), cooldown_minutes=30,
-    )
+    icon = "🟢" if probe["status"] == "online" else "🟠"
+    down = f'{probe["download_mbps"]} Mbps' if probe["download_mbps"] is not None else "Unavailable"
+    message = "\n".join([
+        f"{icon} <b>RAIDER · SERVER NETWORK REPORT</b>",
+        f'<b>Status:</b> {html.escape(probe["status"].upper())}',
+        f'<b>Server ISP:</b> {html.escape(probe["isp"])}',
+        f'<b>Organization:</b> {html.escape(probe["organization"])}',
+        f'<b>Public IP:</b> <code>{html.escape(probe["public_ip"])}</code>',
+        f'<b>Server location:</b> {html.escape(probe["location"])}',
+        f'<b>Server download:</b> {down}',
+        f'<b>Latency to Cloudflare:</b> {probe["latency_ms"] if probe["latency_ms"] is not None else "Unavailable"} ms',
+        f'<b>Checked:</b> {html.escape(probe["checked_at"])}',
+        "",
+        "<i>This report measures the hosting server's connection, not the iPhone's Wi-Fi.</i>",
+    ])
+    sent, error = telegram_send(message)
+    if not sent:
+        return jsonify(ok=False, probe=probe, error=error), 502
+    return jsonify(ok=True, telegram_sent=True, probe=probe)
 
 
-@app.before_request
-def initialize_tables():
-    if not getattr(app, "_tables_ready", False):
-        db.create_all()
-        app._tables_ready = True
+@app.errorhandler(413)
+def too_large(_error):
+    return jsonify(error="Payload too large"), 413
 
 
 if __name__ == "__main__":
-    app.run(debug=os.getenv("FLASK_DEBUG") == "1")
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=os.getenv("FLASK_DEBUG") == "1")
