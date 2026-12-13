@@ -66,6 +66,25 @@
   $("domainLookup").addEventListener("click",domainLookup);
   $("domainInput").addEventListener("keydown",e=>{if(e.key==="Enter")domainLookup();});
 
+
+  const oltButton=$("oltMasterCheck");
+  if(oltButton)oltButton.addEventListener("click",async()=>{
+    const key=$("oltAccessKey").value.trim();
+    if(!key){$("oltMasterStatus").textContent="Enter the Raider OLT access key.";return;}
+    oltButton.disabled=true;
+    $("oltMasterStatus").textContent="Connecting to Huawei OLT and running display ont info 0 all…";
+    $("oltMasterOutput").hidden=true;
+    try{
+      const r=await fetch("/api/olt/master-check",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:"{}"});
+      const d=await r.json();
+      if(!r.ok)throw Error((d.error||"OLT check failed")+(d.hint?" · "+d.hint:""));
+      $("oltMasterOutput").textContent=d.output;
+      $("oltMasterOutput").hidden=false;
+      $("oltMasterStatus").textContent="Command completed · "+d.checked_at+" · Raw OLT output below.";
+    }catch(e){$("oltMasterStatus").textContent=e.message;}
+    finally{oltButton.disabled=false;}
+  });
+
   $("refreshIp").addEventListener("click",()=>{if(typeof window.refreshNetworkInfo==="function")window.refreshNetworkInfo();else location.reload();});
   $("exportAnalytics").addEventListener("click",()=>{
     const rows=[["Timestamp UTC","Status","Latency ms"],...history.map(x=>[x.t,x.ok?"success":"failed",x.ms??""])];
