@@ -1,56 +1,56 @@
-# UUCC Traffic Radar
+# Raider — Network Intelligence PWA
 
-A global road-traffic map with scheduled Telegram alerts for one saved monitoring area. It uses TomTom traffic-flow data; it does **not** locate nearby phones or require other people to register.
+Raider is a Progressive Web App for browser-based internet speed testing, public-IP/ISP lookup, and a manual Wi-Fi field log. It replaces the former traffic/phone-tracking product.
 
-## Deployment
+## What it can and cannot do on iPhone
 
-This repository has two Vercel projects:
-- Frontend: root directory `frontend`
-- Backend: root directory `backend`
+- Speed test measures the connection from the current browser to the configured Raider API.
+- ISP lookup identifies the public IP/provider seen by the browser using ipwho.is.
+- The Wi-Fi finder is a manual field log. On iPhone, open Settings → Wi-Fi, inspect networks shown by iOS, then record SSID, qualitative signal, security, channel and optional externally obtained RSSI.
+- iOS Safari/PWA does not expose an API for scanning all nearby Wi-Fi SSIDs or reading Wi-Fi RSSI/dBm. Raider does not fake these values.
+- iOS does not guarantee JavaScript/background tasks continue every minute after the PWA is closed.
+
+## Server-side Telegram monitoring
+
+The scheduled monitor measures the hosting server's internet connection (not the iPhone's connection), including the server's public IP, ISP/organization, location, Cloudflare latency and a small download-throughput sample. It sends a Telegram report every time the protected endpoint is called.
 
 ### Backend environment variables
 
-Set these on the `nearbyphone1` Vercel project (Production), then redeploy:
+Configure on the backend hosting service:
 
-- `DATABASE_URL` — Neon PostgreSQL connection string.
-- `API_KEY` — long random dashboard/admin key.
-- `TELEGRAM_BOT_TOKEN` — token from Telegram's @BotFather.
-- `TELEGRAM_CHAT_ID` — your Telegram chat ID; open the bot and send `/start` first.
-- `TOMTOM_API_KEY` — TomTom developer API key for flow tiles and flow-segment queries.
-- `CRON_SECRET` — long random secret used only by the scheduled checker.
+- `TELEGRAM_BOT_TOKEN` — token from Telegram @BotFather.
+- `TELEGRAM_CHAT_ID` — destination chat ID. Start the bot first.
+- `CRON_SECRET` — long random secret for the scheduler endpoint.
 
-Do not put any of these secrets in frontend files or GitHub commits.
+No Dashboard API Key is used or required.
 
-### Scheduled checker (works while the website is closed)
+### One-minute scheduler
 
-The GitHub Actions workflow `.github/workflows/traffic-alerts.yml` calls the backend every five minutes. Add these repository Actions secrets under **Settings → Secrets and variables → Actions**:
+Call this endpoint every 60 seconds from an external scheduler such as cron-job.org:
 
-- `RAIDER_API_BASE_URL` = `https://nearbyphone1.vercel.app`
-- `RAIDER_CRON_SECRET` = the exact same value as backend `CRON_SECRET`
+- Method: `POST`
+- URL: `https://YOUR-BACKEND-HOST/api/monitor/check`
+- Header: `Authorization: Bearer YOUR_CRON_SECRET`
+- Header: `Content-Type: application/json`
+- Body: `{}`
 
-Generate a secret locally in PowerShell:
+Use UTC or your preferred timezone. A scheduler must support a one-minute interval. GitHub Actions scheduled workflows are not a reliable one-minute scheduler and are not used for this requirement. Keep the CRON_SECRET private.
 
-```powershell
-python -c "import secrets; print(secrets.token_hex(32))"
-```
+### Frontend configuration
 
-Use the generated value for both secrets. GitHub Actions scheduled runs can be delayed by GitHub; they are not a guaranteed real-time service.
+Edit `frontend/config.js` and set `API_BASE_URL` to the deployed backend URL. Deploy the frontend directory as the Vercel project root.
 
-### Configure the monitoring area
+### iPhone installation
 
-1. Open the frontend Vercel URL.
-2. Enter the same `API_KEY` configured on the backend.
-3. Click the desired point on the map (or enter latitude/longitude).
-4. Choose a radius (default 5 km) and severe-traffic threshold.
-5. Click **Save area & enable Telegram alerts**.
-6. Click **Send Telegram test message** and confirm it arrives.
+1. Open the deployed HTTPS website in Safari.
+2. Tap Share.
+3. Choose Add to Home Screen.
+4. Launch Raider from the Home Screen.
 
-The backend samples the centre and four points around the saved radius using TomTom Flow Segment Data. A severe alert is sent when multiple samples fall below the configured fraction of free-flow speed (or report a closure). Alerts have a 30-minute cooldown to prevent repeated messages.
+## Speed test notes
 
-## Traffic data limitations
-
-TomTom coverage and confidence vary by road and region. If a road has no reliable traffic-flow data, it is skipped; missing data is never treated as free-flow. The map's traffic layer is for visual context, while the scheduled alerts use speed/free-flow measurements.
+The test sends/downloads data to the configured Raider backend. Results are device-to-backend measurements, not a universal ISP speed certification. Hosting region, server capacity, Wi-Fi quality, mobile coverage and routing affect results.
 
 ## Privacy
 
-The new dashboard does not scan, track, or collect other people's phone locations. Browser geolocation is only used to center the map for the person viewing it; the saved alert centre is selected explicitly by the dashboard operator.
+Manual Wi-Fi records are stored in localStorage on the current browser/device. ISP lookup sends a request to ipwho.is. Speed-test traffic goes to the configured Raider API. Server Telegram reports include the hosting server's public IP and provider information.
