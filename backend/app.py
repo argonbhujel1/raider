@@ -355,6 +355,11 @@ def olt_master_check():
         client.close()
 
 
+from bridge import register_bridge_routes
+
+register_bridge_routes(app)
+
+
 @app.errorhandler(413)
 def too_large(_error):
     return jsonify(error="Payload too large"), 413
