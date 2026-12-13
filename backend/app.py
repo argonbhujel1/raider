@@ -25,6 +25,7 @@ TTL = int(os.getenv("DEVICE_TTL_SECONDS", "180"))
 BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 TOMTOM_API_KEY = os.getenv("TOMTOM_API_KEY", "").strip()
+CRON_SECRET = os.getenv("CRON_SECRET", "").strip()
 NOTIFICATION_MODE = "both"
 
 
@@ -59,6 +60,18 @@ class RadarPresence(db.Model):
 class RadarSummaryState(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     last_sent_at = db.Column(db.DateTime(timezone=True))
+
+
+class TrafficAlertConfig(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    latitude = db.Column(db.Float, nullable=False)
+    longitude = db.Column(db.Float, nullable=False)
+    radius_m = db.Column(db.Integer, nullable=False, default=5000)
+    severe_ratio = db.Column(db.Float, nullable=False, default=0.40)
+    enabled = db.Column(db.Boolean, nullable=False, default=True)
+    last_alert_at = db.Column(db.DateTime(timezone=True))
+    last_severe = db.Column(db.Boolean, nullable=False, default=False)
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)
 
 
 def admin_required(fn):
@@ -160,6 +173,118 @@ def traffic_tile(z, x, y):
     except requests.RequestException:
         return jsonify(error="Traffic provider is temporarily unavailable"), 502
 
+
+@app.get("/api/traffic/alert-settings")
+@admin_required
+def traffic_alert_settings():
+    cfg = db.session.get(TrafficAlertConfig, 1)
+    if not cfg:
+        return jsonify(configured=False, enabled=False, radius_m=5000, severe_ratio=0.40)
+    return jsonify(configured=True, enabled=cfg.enabled, latitude=cfg.latitude,
+                   longitude=cfg.longitude, radius_m=cfg.radius_m,
+                   severe_ratio=cfg.severe_ratio, last_alert_at=cfg.last_alert_at.isoformat() if cfg.last_alert_at else None)
+
+
+@app.post("/api/traffic/alert-settings")
+@admin_required
+def save_traffic_alert_settings():
+    data = request.get_json(silent=True) or {}
+    try:
+        lat, lon = float(data["latitude"]), float(data["longitude"])
+        radius = int(data.get("radius_m", 5000))
+        ratio = float(data.get("severe_ratio", 0.40))
+    except (KeyError, TypeError, ValueError):
+        return jsonify(error="Latitude, longitude, radius and threshold are required"), 400
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return jsonify(error="Invalid coordinates"), 400
+    if radius < 500 or radius > 20000:
+        return jsonify(error="Radius must be between 500 and 20000 metres"), 400
+    if ratio < 0.1 or ratio > 0.7:
+        return jsonify(error="Severe threshold must be between 0.1 and 0.7"), 400
+    cfg = db.session.get(TrafficAlertConfig, 1) or TrafficAlertConfig(id=1)
+    cfg.latitude, cfg.longitude, cfg.radius_m = lat, lon, radius
+    cfg.severe_ratio, cfg.enabled, cfg.updated_at = ratio, bool(data.get("enabled", True)), now()
+    db.session.add(cfg)
+    db.session.commit()
+    return jsonify(ok=True, message="Fixed traffic alert area saved", enabled=cfg.enabled,
+                   latitude=lat, longitude=lon, radius_m=radius, severe_ratio=ratio)
+
+
+@app.post("/api/cron/traffic-check")
+def scheduled_traffic_check():
+    supplied = request.headers.get("Authorization", "").replace("Bearer ", "", 1)
+    if not CRON_SECRET or not secrets.compare_digest(supplied, CRON_SECRET):
+        return jsonify(error="Unauthorized scheduler"), 401
+    cfg = db.session.get(TrafficAlertConfig, 1)
+    if not cfg or not cfg.enabled:
+        return jsonify(ok=True, skipped=True, reason="Traffic alerts are not configured or disabled")
+    if not TOMTOM_API_KEY:
+        return jsonify(error="TOMTOM_API_KEY is not configured"), 503
+    # Sample the centre and four points within the configured radius.
+    lat_step = (cfg.radius_m / 1000.0) / 111.0
+    lon_step = (cfg.radius_m / 1000.0) / max(20.0, 111.0 * math.cos(math.radians(cfg.latitude)))
+    sample_points = [
+        (cfg.latitude, cfg.longitude),
+        (cfg.latitude + lat_step, cfg.longitude),
+        (cfg.latitude - lat_step, cfg.longitude),
+        (cfg.latitude, cfg.longitude + lon_step),
+        (cfg.latitude, cfg.longitude - lon_step),
+    ]
+    segments = []
+    for lat, lon in sample_points:
+        try:
+            upstream = requests.get(
+                "https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json",
+                params={"key": TOMTOM_API_KEY, "point": f"{lat:.6f},{lon:.6f}", "unit": "kmph"},
+                timeout=8,
+            )
+            if upstream.status_code == 404:
+                continue
+            upstream.raise_for_status()
+            flow = (upstream.json() or {}).get("flowSegmentData", {})
+            current, free = float(flow.get("currentSpeed", 0)), float(flow.get("freeFlowSpeed", 0))
+            confidence = float(flow.get("confidence", 0))
+            if free > 0 and confidence >= 0.35:
+                segments.append({
+                    "current_speed": current, "free_flow_speed": free,
+                    "ratio": current / free, "confidence": confidence,
+                    "closed": bool(flow.get("roadClosure", False)),
+                    "latitude": lat, "longitude": lon,
+                })
+        except (requests.RequestException, ValueError, TypeError):
+            continue
+    if not segments:
+        return jsonify(ok=False, error="No reliable traffic-flow segments returned; no alert was sent"), 502
+    severe = [s for s in segments if s["closed"] or s["ratio"] <= cfg.severe_ratio]
+    is_severe = len(severe) >= 2 or (len(segments) == 1 and len(severe) == 1)
+    previous = bool(cfg.last_severe)
+    now_utc = now()
+    last_alert = cfg.last_alert_at
+    if last_alert and last_alert.tzinfo is None:
+        last_alert = last_alert.replace(tzinfo=timezone.utc)
+    cooldown_passed = not last_alert or (now_utc - last_alert).total_seconds() >= 30 * 60
+    should_alert = is_severe and (not previous or cooldown_passed)
+    sent = False
+    if should_alert:
+        avg_ratio = sum(s["ratio"] for s in severe) / len(severe)
+        lines = [
+            "🚨 <b>UUCC NEARBY TRAFFIC ALERT</b>",
+            "<b>Severe congestion detected in your saved area.</b>",
+            f"Severely affected sampled roads: <b>{len(severe)} / {len(segments)}</b>",
+            f"Average speed vs free flow: <b>{avg_ratio * 100:.0f}%</b>",
+            f"Monitoring radius: <b>{cfg.radius_m / 1000:g} km</b>",
+            f"Map: https://www.google.com/maps?q={cfg.latitude:.6f},{cfg.longitude:.6f}",
+            f"Checked: {now_utc.strftime('%Y-%m-%d %H:%M UTC')}",
+        ]
+        sent, error = telegram_send("\n".join(lines))
+        if not sent:
+            return jsonify(ok=False, error=error or "Telegram notification failed", severe=True), 502
+        cfg.last_alert_at = now_utc
+    cfg.last_severe, cfg.updated_at = is_severe, now_utc
+    db.session.add(cfg)
+    db.session.commit()
+    return jsonify(ok=True, severe=is_severe, alert_sent=sent, sampled_segments=len(segments),
+                   severe_segments=len(severe), cooldown_minutes=30)
 
 @app.post("/api/devices/register")
 def register():
