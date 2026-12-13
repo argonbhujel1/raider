@@ -7,12 +7,12 @@ from functools import wraps
 
 import requests
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 
 load_dotenv()
-app = Flask(__name__)
+app = Flask(__name__, static_folder=os.path.join(os.path.dirname(__file__), "..", "frontend"), static_url_path="")
 database_url = os.getenv("DATABASE_URL", "sqlite:///nearby_radar.db")
 if database_url.startswith("postgres://"):
     database_url = database_url.replace("postgres://", "postgresql://", 1)
@@ -136,6 +136,11 @@ def scan(centers, radius):
         if meters <= radius:
             found[device.id] = snapshot(device, loc, meters)
     return found
+
+
+@app.get("/")
+def frontend_home():
+    return send_from_directory(app.static_folder, "index.html")
 
 
 @app.get("/health")
