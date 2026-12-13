@@ -26,7 +26,7 @@ No Dashboard API Key is used or required.
 
 ### One-minute scheduler
 
-Call this endpoint every 60 seconds from an external scheduler such as cron-job.org:
+For a one-minute schedule, create a cron-job.org job with a 60-second interval. Configure it as follows:
 
 - Method: `POST`
 - URL: `https://YOUR-BACKEND-HOST/api/monitor/check`
