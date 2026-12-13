@@ -17,7 +17,7 @@
   </header>
   <main class="shell">
     <section class="intro">
-      <div><p class="eyebrow">LIVE MONITORING / CONSENT-BASED</p><h1>See the roads. <em>Know the flow.</em></h1><p class="muted">Live road congestion and traffic flow, starting from your current map location.</p></div>
+      <div><p class="eyebrow">LIVE MONITORING / CONSENT-BASED</p><h1>See the roads. <em>Know the flow.</em></h1><p class="muted">Live road congestion worldwide, with scheduled Telegram alerts for your saved area.</p></div>
       <div class="refresh-box"><span class="live-dot"></span><div><b>60 SEC</b><small>REFRESH INTERVAL</small></div></div>
     </section>
     <section class="stats">
@@ -41,12 +41,16 @@
           <label class="field-label" for="fixedLon">FIXED LONGITUDE</label><input id="fixedLon" type="number" step="any" placeholder="e.g. 87.634281">
           <button id="useMapCenter" class="ghost full">Use map center</button>
         </div>
-        <label class="field-label" for="radius">RADIUS</label><select id="radius"><option value="100">100 meters</option><option value="250">250 meters</option><option value="500">500 meters</option><option value="1000">1 kilometer</option><option value="5000">5 kilometers</option></select>
+        <label class="field-label" for="radius">MONITORING RADIUS</label><select id="radius"><option value="5000" selected>5 kilometers</option><option value="1000">1 kilometer</option><option value="2000">2 kilometers</option><option value="10000">10 kilometers</option><option value="20000">20 kilometers</option></select>
+        <label class="field-label" for="severeRatio">SEVERE TRAFFIC THRESHOLD</label><select id="severeRatio"><option value="0.4" selected>40% of normal speed or slower</option><option value="0.3">30% (very severe only)</option><option value="0.5">50% (more sensitive)</option></select>
+        <button id="saveTrafficAlerts" class="primary-btn full">Save fixed area & enable Telegram alerts</button>
+        <p class="hint">Choose Fixed point, use map center or enter coordinates, then save. The background checker runs independently of this page.</p>
+        <p id="trafficAlertStatus" class="status">Fixed-area alerts are not configured yet.</p>
         <label class="field-label" for="apiKey">DASHBOARD API KEY (OPTIONAL)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Optional: enter dashboard API key">
         <p class="hint">Traffic tiles do not require a dashboard key. This key is only for legacy participant tools.</p>
         <button id="locateBtn" class="primary-btn full">◎ ◎ Recenter on my location</button>
         <button id="refreshBtn" class="ghost full">Refresh map</button>
-        <button id="telegramTestBtn" class="ghost full">Test Telegram alerts (legacy)</button>
+        <button id="telegramTestBtn" class="ghost full">Send Telegram test message</button>
         <p id="status" class="status" role="status">Choose a center and enter your API key to load detections.</p>
       </aside>
     </section>
