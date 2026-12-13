@@ -17,7 +17,6 @@ CORS(app, resources={r"/api/*": {"origins": "*"}})
 BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 CRON_SECRET = os.getenv("CRON_SECRET", "").strip()
-FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "*").strip()
 
 
 def utc_now():
@@ -31,30 +30,27 @@ def telegram_send(message):
         r = requests.post(
             f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
             json={"chat_id": CHAT_ID, "text": message, "parse_mode": "HTML", "disable_web_page_preview": True},
-            timeout=15,
+            timeout=10,
         )
         payload = r.json()
         if r.ok and payload.get("ok"):
             return True, None
         return False, payload.get("description", "Telegram API error")
     except (requests.RequestException, ValueError) as exc:
-        return False, str(exc)[:240]
+        return False, str(exc)[:200]
+
+
+def safe(value, limit=120):
+    return html.escape(str(value or "—")[:limit])
 
 
 def server_network_probe():
-    result = {
-        "checked_at": utc_now(),
-        "status": "online",
-        "public_ip": "Unavailable",
-        "isp": "Unavailable",
-        "organization": "Unavailable",
-        "location": "Unavailable",
-        "download_mbps": None,
-        "latency_ms": None,
-    }
+    result = {"checked_at": utc_now(), "status": "online", "public_ip": "Unavailable",
+              "isp": "Unavailable", "organization": "Unavailable", "location": "Unavailable",
+              "download_mbps": None, "latency_ms": None}
     start = time.perf_counter()
     try:
-        trace = requests.get("https://www.cloudflare.com/cdn-cgi/trace", timeout=12)
+        trace = requests.get("https://www.cloudflare.com/cdn-cgi/trace", timeout=8)
         trace.raise_for_status()
         result["latency_ms"] = round((time.perf_counter() - start) * 1000, 1)
         for line in trace.text.splitlines():
@@ -62,13 +58,8 @@ def server_network_probe():
                 result["public_ip"] = line.split("=", 1)[1][:64]
     except requests.RequestException:
         result["status"] = "degraded"
-
     try:
-        info = requests.get(
-            "http://ip-api.com/json/",
-            params={"fields": "status,query,isp,org,country,city"},
-            timeout=8,
-        ).json()
+        info = requests.get("http://ip-api.com/json/", params={"fields": "status,query,isp,org,country,city"}, timeout=5).json()
         if info.get("status") == "success":
             result["public_ip"] = info.get("query") or result["public_ip"]
             result["isp"] = info.get("isp") or "Unavailable"
@@ -76,18 +67,12 @@ def server_network_probe():
             result["location"] = ", ".join(x for x in [info.get("city"), info.get("country")] if x) or "Unavailable"
     except (requests.RequestException, ValueError):
         pass
-
     try:
         started = time.perf_counter()
-        download = requests.get(
-            "https://speed.cloudflare.com/__down",
-            params={"bytes": 256000},
-            timeout=20,
-            headers={"Cache-Control": "no-cache"},
-        )
+        download = requests.get("https://speed.cloudflare.com/__down", params={"bytes": 256000},
+                               timeout=10, headers={"Cache-Control": "no-cache"})
         download.raise_for_status()
-        elapsed = max(time.perf_counter() - started, 0.001)
-        result["download_mbps"] = round((len(download.content) * 8 / elapsed) / 1_000_000, 2)
+        result["download_mbps"] = round((len(download.content) * 8 / max(time.perf_counter() - started, .001)) / 1_000_000, 2)
     except requests.RequestException:
         result["status"] = "degraded"
     return result
@@ -116,16 +101,9 @@ def speed_download():
         return jsonify(error="Invalid byte count"), 400
     if size < 1024 or size > 10 * 1024 * 1024:
         return jsonify(error="Download size must be between 1 KB and 10 MB"), 400
-    payload = secrets.token_bytes(size)
-    return Response(
-        payload,
-        mimetype="application/octet-stream",
-        headers={
-            "Cache-Control": "no-store, no-cache, must-revalidate",
-            "Pragma": "no-cache",
-            "Access-Control-Expose-Headers": "Content-Length",
-        },
-    )
+    return Response(secrets.token_bytes(size), mimetype="application/octet-stream",
+                    headers={"Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache",
+                             "Access-Control-Expose-Headers": "Content-Length"})
 
 
 @app.post("/api/speed/upload")
@@ -133,8 +111,29 @@ def speed_upload():
     size = request.content_length or 0
     if size < 1024 or size > 10 * 1024 * 1024:
         return jsonify(error="Upload size must be between 1 KB and 10 MB"), 400
-    received = request.get_data(cache=False)
-    return jsonify(ok=True, received_bytes=len(received), timestamp=utc_now())
+    received = len(request.get_data(cache=False))
+    return jsonify(ok=True, received_bytes=received, timestamp=utc_now())
+
+
+@app.post("/api/report")
+def report():
+    data = request.get_json(silent=True) or {}
+    kind = data.get("type")
+    if kind == "speed":
+        fields = ["download_mbps", "upload_mbps", "ping_ms", "jitter_ms", "isp", "public_ip", "device"]
+        title = "📶 <b>RAIDER · DEVICE SPEED TEST</b>"
+        lines = [title] + [f"<b>{safe(k.replace('_', ' ').title())}:</b> {safe(data.get(k))}" for k in fields]
+    elif kind == "wifi":
+        fields = ["ssid", "signal", "security", "channel", "dbm", "notes"]
+        title = "📡 <b>RAIDER · WI-FI FIELD RECORD</b>"
+        lines = [title] + [f"<b>{safe(k.title())}:</b> {safe(data.get(k))}" for k in fields]
+    else:
+        return jsonify(error="Unsupported report type"), 400
+    lines.append(f"<b>Time:</b> {safe(utc_now())}")
+    sent, error = telegram_send("\n".join(lines))
+    if not sent:
+        return jsonify(ok=False, error=error), 502
+    return jsonify(ok=True, telegram_sent=True)
 
 
 @app.get("/api/server/probe")
@@ -147,25 +146,21 @@ def monitor_check():
     supplied = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
     if not CRON_SECRET or not secrets.compare_digest(supplied, CRON_SECRET):
         return jsonify(error="Unauthorized scheduler"), 401
-
     probe = server_network_probe()
     if not BOT_TOKEN or not CHAT_ID:
         return jsonify(ok=False, probe=probe, error="Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID"), 503
-
-    icon = "🟢" if probe["status"] == "online" else "🟠"
     down = f'{probe["download_mbps"]} Mbps' if probe["download_mbps"] is not None else "Unavailable"
     message = "\n".join([
-        f"{icon} <b>RAIDER · SERVER NETWORK REPORT</b>",
-        f'<b>Status:</b> {html.escape(probe["status"].upper())}',
-        f'<b>Server ISP:</b> {html.escape(probe["isp"])}',
-        f'<b>Organization:</b> {html.escape(probe["organization"])}',
-        f'<b>Public IP:</b> <code>{html.escape(probe["public_ip"])}</code>',
-        f'<b>Server location:</b> {html.escape(probe["location"])}',
+        f'{"🟢" if probe["status"] == "online" else "🟠"} <b>RAIDER · SERVER NETWORK REPORT</b>',
+        f'<b>Status:</b> {safe(probe["status"].upper())}',
+        f'<b>Server ISP:</b> {safe(probe["isp"])}',
+        f'<b>Organization:</b> {safe(probe["organization"])}',
+        f'<b>Public IP:</b> <code>{safe(probe["public_ip"])}</code>',
+        f'<b>Server location:</b> {safe(probe["location"])}',
         f'<b>Server download:</b> {down}',
-        f'<b>Latency to Cloudflare:</b> {probe["latency_ms"] if probe["latency_ms"] is not None else "Unavailable"} ms',
-        f'<b>Checked:</b> {html.escape(probe["checked_at"])}',
-        "",
-        "<i>This report measures the hosting server's connection, not the iPhone's Wi-Fi.</i>",
+        f'<b>Latency:</b> {probe["latency_ms"] if probe["latency_ms"] is not None else "Unavailable"} ms',
+        f'<b>Checked:</b> {safe(probe["checked_at"])}',
+        "<i>Hosting server connection, not the phone Wi-Fi.</i>",
     ])
     sent, error = telegram_send(message)
     if not sent:
