@@ -131,6 +131,18 @@ def report():
         fields = ["ssid", "signal", "security", "channel", "dbm", "notes"]
         title = "📡 <b>RAIDER · WI-FI FIELD RECORD</b>"
         lines = [title] + [f"<b>{safe(k.title())}:</b> {safe(data.get(k))}" for k in fields]
+    elif kind == "daily_summary":
+        title = "📊 <b>RAIDER · DAILY NETWORK SUMMARY</b>"
+        lines = [
+            title,
+            f"<b>Date (NPT):</b> {safe(data.get('date_npt'))}",
+            f"<b>Device:</b> {safe(data.get('device'))}",
+            f"<b>Browser probes:</b> {safe(data.get('probes', 0))}",
+            f"<b>Successful probes:</b> {safe(data.get('successful', 0))}",
+            f"<b>Estimated packet loss:</b> {safe(data.get('packet_loss_pct'), 24)}%",
+            f"<b>Average latency:</b> {safe(data.get('avg_latency_ms'))} ms",
+            "<i>Summary covers this browser's recorded foreground session, not full-day ISP uptime.</i>",
+        ]
     elif kind == "diagnostics":
         title = "📡 <b>RAIDER · 1-MINUTE NETWORK DIAGNOSTICS</b>"
         def metric(key, suffix=""):
