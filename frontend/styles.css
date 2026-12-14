@@ -92,3 +92,14 @@ footer{color:#8491a2;border-color:#e2e7ee}
 \n
 .tool-card input{font-family:Manrope,system-ui,sans-serif}
 #subnetResult,#ipInspectResult{overflow-wrap:anywhere;line-height:1.8;margin-top:12px}
+
+/* Router integration */
+.router-summary,.router-controls,.router-metrics{display:flex;gap:18px;align-items:center;justify-content:space-between;border:1px solid #e2e7ee;background:#fff;border-radius:11px;padding:18px 20px;margin-top:10px;box-shadow:0 5px 20px rgba(25,42,70,.035)}
+.router-kicker{display:block;font:9px 'DM Mono',monospace;color:#718096;letter-spacing:.12em;margin-bottom:7px}
+.router-summary b{display:block;font-size:16px}.router-summary small{display:block;color:#64748b;margin-top:5px;font-size:11px}
+.router-state{font:9px 'DM Mono',monospace;color:#b7791f;letter-spacing:.08em;text-align:right}
+.router-controls{align-items:end}.router-controls label{display:block;flex:1;color:#64748b;font:9px 'DM Mono',monospace;letter-spacing:.1em}
+.router-controls input{display:block;width:100%;max-width:320px;margin-top:8px;padding:11px;border:1px solid #d8e0ea;border-radius:7px;background:#fff;color:#202b3c;font:13px Manrope,sans-serif}
+.router-buttons{display:flex;gap:8px;flex-wrap:wrap}.router-metrics{display:grid;grid-template-columns:repeat(4,1fr);align-items:start}
+.router-metrics small{display:block;color:#718096;font:9px 'DM Mono',monospace;letter-spacing:.08em}.router-metrics b{display:block;color:#334155;font-size:12px;margin-top:8px;overflow-wrap:anywhere}
+@media(max-width:720px){.router-summary,.router-controls{align-items:stretch;flex-direction:column}.router-metrics{grid-template-columns:1fr 1fr}.router-buttons .action{flex:1;justify-content:center}}
