@@ -89,12 +89,12 @@
   // IPv4 subnet calculator (client-side; no external service required)
   const ipToInt = value => {
     const parts=value.split(".");
-    if(parts.length!==4 || parts.some(p=>!/^\\d{1,3}$/.test(p) || Number(p)>255)) return null;
+    if(parts.length!==4 || parts.some(p=>!/^\d{1,3}$/.test(p) || Number(p)>255)) return null;
     return parts.reduce((n,p)=>((n*256)+Number(p))>>>0,0)>>>0;
   };
   const intToIp = n => [n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join(".");
   function calculateSubnet(){
-    const raw=$("subnetInput").value.trim(),m=raw.match(/^([^/]+)\\/(\\d{1,2})$/);
+    const raw=$("subnetInput").value.trim(),m=raw.match(/^([^/]+)\/(\d{1,2})$/);
     if(!m){$("subnetResult").textContent="Use IPv4/CIDR format, for example 192.168.1.10/24.";return;}
     const ip=ipToInt(m[1]),prefix=Number(m[2]);
     if(ip===null || prefix<0 || prefix>32){$("subnetResult").textContent="Invalid IPv4 address or CIDR prefix (0–32).";return;}
