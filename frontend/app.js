@@ -50,12 +50,7 @@
     const c=checkWifiSupport();
     toast(c.secure?"No supported browser Wi-Fi scan API is available. Use OS Wi-Fi settings and record observations.":"Open Raider over HTTPS to use supported PWA features; Wi-Fi scanning is still restricted.");
   });
-  $("lanScanBtn").addEventListener("click",()=>{
-    $("deviceScanResult").innerHTML='<span class="result-dot"></span><div><b>Browser LAN scan unavailable</b><p>A cloud-hosted website cannot probe your private router network. Mobile browsers restrict local-network requests and MAC discovery. Use a supported router API integration or a trusted local scanner on your own network.</p></div>';
-  });
-  $("routerGuideBtn").addEventListener("click",()=>{
-    $("deviceScanResult").innerHTML='<span class="result-dot"></span><div><b>Router model required for integration</b><p>Find the router make and exact model on its label or admin page. Supported integrations vary by vendor and firmware. Never submit your router password to an unverified website.</p></div>';
-  });
+
 
   const STORAGE_KEY="raider_wifi_field_log_v2";let networks=[];
   try{networks=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");}catch(_){networks=[];}
