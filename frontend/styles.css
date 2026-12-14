@@ -52,3 +52,43 @@ footer{display:flex;justify-content:space-between;gap:20px;border-top:1px solid 
 
 .olt-output{display:block;max-height:520px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#070d12;border:1px solid var(--line);border-radius:8px;padding:13px;color:#c9ded7;font:10px/1.65 "DM Mono",monospace;margin-top:14px}
 #oltMasterStatus{overflow-wrap:anywhere}
+
+
+/* Raider Soft Gray light theme */
+:root{color-scheme:light;--bg:#f2f4f7;--panel:#ffffff;--panel2:#f8fafc;--line:#e2e7ee;--text:#202b3c;--muted:#68778a;--mint:#2563eb;--amber:#b7791f;--red:#dc5252}
+body{background:#f2f4f7;color:#202b3c}
+.glow{opacity:.07}
+.glow-a{background:#93c5fd}.glow-b{background:#c4b5fd}
+.topbar{background:rgba(255,255,255,.9);border-bottom-color:#e4e8ef;box-shadow:0 2px 12px rgba(31,45,61,.035)}
+.brand{color:#202b3c}.brand small{color:#8190a3}
+.mark{border-color:#bfcee3;color:#2563eb}.mark span{color:#64748b}
+.online{color:#64748b}.online i,.pulse,.monitor-dot{background:#16a36a;box-shadow:0 0 10px #16a36a44}
+.install{border-color:#cbd8ea;color:#1d4ed8;background:#eff6ff}
+.hero .eyebrow,.eyebrow{color:#718096}
+.hero h1 em{color:#2563eb}
+.hero>p{color:#64748b}
+.hero-meta{color:#718096}
+.stat,.feature,.speed-panel,.monitor,.form-panel,.health-panel,.connection-panel,.tool-card,.analytics-panel{background:#fff;border-color:#e2e7ee;box-shadow:0 5px 20px rgba(25,42,70,.035)}
+.stat label,.speed-grid label,.health-main label,.connection-grid small{color:#718096}
+.stat small,.feature p,.monitor p,.health-main small,.subtle-note,.tool-card p{color:#68778a}
+.section-head h2{color:#202b3c}.tag{color:#7b8798}
+.feature-icon{border-color:#d7e3f4;color:#2563eb;background:#f5f8ff}
+.notice{background:#fff8e8;border-left-color:#d69b35;color:#785b22}
+.action{border-color:#2563eb;background:#2563eb;color:#fff}
+.action:hover{background:#1d4ed8}.action.secondary{background:#f8fafc;border-color:#d9e1eb;color:#334155}
+.form-panel label,.tool-label{color:#64748b}
+.form-panel input,.form-panel select,.tool-label input{background:#fff;color:#202b3c;border-color:#d8e0ea}
+.saved-head h3{color:#334155}.saved-head h3 span{color:#2563eb}
+.quiet{color:#64748b}.wifi-row,.event-row{background:#fff;border-color:#e2e7ee}
+.empty{border-color:#d8e0ea;color:#718096}
+.result-panel{background:#f8fafc;border-color:#dbe4ef}.result-panel p{color:#64748b}
+.speed-status,.speed-bottom p{color:#64748b}.speed-grid>div{border-color:#e5eaf0}
+.speed-grid small{color:#2563eb}.progress{background:#e6ebf2}.progress i{background:#2563eb}
+.health-main>div{border-color:#e5eaf0}#qualityScore,.tool-value{color:#2563eb}
+.health-foot{border-color:#e5eaf0}.health-foot span{color:#718096}.health-foot b{color:#334155}
+.connection-grid b,.monitor-data b{color:#334155}
+.monitor-data span{color:#718096}
+.analytics-bars i{background:#3b82f6}.analytics-bars i[data-status="fail"]{background:#dc5252}
+footer{color:#8491a2;border-color:#e2e7ee}
+#toast{background:#1e293b;color:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:light}}
