@@ -89,3 +89,6 @@ body{background:#f2f4f7;color:#202b3c}
 footer{color:#8491a2;border-color:#e2e7ee}
 #toast{background:#1e293b;color:#fff}
 @media(prefers-color-scheme:dark){:root{color-scheme:light}}
+\n
+.tool-card input{font-family:Manrope,system-ui,sans-serif}
+#subnetResult,#ipInspectResult{overflow-wrap:anywhere;line-height:1.8;margin-top:12px}
