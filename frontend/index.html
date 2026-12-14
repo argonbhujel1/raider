@@ -36,11 +36,22 @@
 <div class="saved-head"><h3>Observed networks <span id="wifiCount">0</span></h3><button id="clearWifi" class="quiet">Clear log</button></div><div id="wifiList" class="list empty">No Wi-Fi observations saved on this device.</div>
 </section>
 <section class="section"><div class="section-head"><div><span class="eyebrow">03 / LOCAL NETWORK</span><h2>Router devices</h2></div><span class="tag">AUTHORIZED NETWORKS ONLY</span></div>
-<div class="feature-grid">
-<article class="feature"><div class="feature-icon">⌘</div><div class="feature-body"><h3>Router API connection</h3><p>Device lists can be read only when your router exposes a supported local API and allows browser access. Router brand and model determine the integration.</p><div class="notice">Do not enter router passwords into this demo. No credentials are collected or stored.</div><button id="routerGuideBtn" class="action secondary">Check router requirements <b>↗</b></button></div></article>
-<article class="feature"><div class="feature-icon">⌕</div><div class="feature-body"><h3>Local network discovery</h3><p>Public hosting cannot scan your home LAN. Mobile browsers also restrict local IP probing and MAC-address access.</p><button id="lanScanBtn" class="action">Check local scan availability <b>↗</b></button></div></article>
+<div class="router-summary">
+<div><span class="router-kicker">SUPPORTED TARGET</span><b>Huawei EchoLife HG8145V5</b><small>Gateway <code id="routerGatewayLabel">192.168.100.1</code></small></div>
+<span class="router-state" id="bridgeState">BRIDGE NOT CONNECTED</span>
 </div>
-<div id="deviceScanResult" class="result-panel" aria-live="polite"><span class="result-dot"></span><div><b>Ready for router setup</b><p>Choose a router integration after identifying its make and model. No fake device results are shown.</p></div></div>
+<div class="router-controls">
+<label>Router gateway<input id="routerGateway" value="192.168.100.1" inputmode="decimal" autocomplete="off"></label>
+<div class="router-buttons"><button id="bridgeCheckBtn" class="action">Check Windows Bridge ↗</button><button id="routerProbeBtn" class="action secondary" disabled>Probe router</button></div>
+</div>
+<div class="router-metrics">
+<div><small>ROUTER REACHABILITY</small><b id="routerReachability">Not checked</b></div>
+<div><small>WEB INTERFACE</small><b id="routerWebTitle">—</b></div>
+<div><small>HTTP RESPONSE</small><b id="routerHttpStatus">—</b></div>
+<div><small>DEVICE MODEL</small><b>HG8145V5</b></div>
+</div>
+<div id="deviceScanResult" class="result-panel" aria-live="polite"><span class="result-dot"></span><div><b>Local bridge required</b><p>Raider cloud cannot access your private router directly. Start the trusted Windows bridge on the same network, then check the router. Router credentials are not requested or sent to Raider cloud.</p></div></div>
+<p class="subtle-note">This first connection check reads only the router's public login-page response. It does not attempt a login, change settings, or claim device/optical readings that the firmware has not exposed.</p>
 </section>
 <section class="section"><div class="section-head"><div><span class="eyebrow">04 / PERFORMANCE</span><h2>Internet speed</h2></div><span class="tag">THIS DEVICE ↔ RAIDER SERVER</span></div>
 <div class="speed-panel"><div class="speed-status"><span id="testState">● READY TO TEST</span><span id="testTime">—</span></div><div class="speed-grid"><div><label>DOWNLOAD</label><strong id="downloadValue">—</strong><small>Mbps</small></div><div><label>UPLOAD</label><strong id="uploadValue">—</strong><small>Mbps</small></div><div><label>PING</label><strong id="pingValue">—</strong><small>ms</small></div><div><label>JITTER</label><strong id="jitterValue">—</strong><small>ms</small></div></div><div class="progress"><i id="speedProgress"></i></div><div class="speed-bottom"><p id="testHint">Run a test to measure this device's connection.</p><button id="runTest" class="action">Start speed test <b>↗</b></button></div></div>
@@ -61,5 +72,5 @@
 <div class="analytics-panel"><div class="saved-head"><h3>Session analytics <span id="historyCount">0</span></h3><button id="exportAnalytics" class="quiet">Export analytics CSV ↓</button></div><div class="analytics-bars" id="analyticsBars"><span>Waiting for probe history…</span></div><p class="subtle-note">History is stored locally on this device. It is not a continuous 24/7 monitor; mobile browsers may suspend the page in the background.</p></div>
 </section>
 <footer><span>RAIDER / NETWORK INTELLIGENCE</span><span>NEPAL TIME · UTC+05:45</span></footer>
-</main><div id="toast" role="status" aria-live="polite"></div><script src="/config.js"></script><script src="/app.js"></script><script src="/diagnostics.js"></script><script src="/advanced.js"></script>
+</main><div id="toast" role="status" aria-live="polite"></div><script src="/config.js"></script><script src="/app.js"></script><script src="/diagnostics.js"></script><script src="/advanced.js"></script><script src="/router.js"></script>
 </body></html>
