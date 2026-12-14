@@ -85,6 +85,64 @@
       localStorage.setItem(DAILY,day);
     }catch(e){$("uptimeSummary").textContent="Daily Telegram summary pending: "+e.message;}
   }
-  render();probe();setInterval(()=>{if(active&&navigator.onLine)probe();},10000);
+
+  // IPv4 subnet calculator (client-side; no external service required)
+  const ipToInt = value => {
+    const parts=value.split(".");
+    if(parts.length!==4 || parts.some(p=>!/^\\d{1,3}$/.test(p) || Number(p)>255)) return null;
+    return parts.reduce((n,p)=>((n*256)+Number(p))>>>0,0)>>>0;
+  };
+  const intToIp = n => [n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join(".");
+  function calculateSubnet(){
+    const raw=$("subnetInput").value.trim(),m=raw.match(/^([^/]+)\\/(\\d{1,2})$/);
+    if(!m){$("subnetResult").textContent="Use IPv4/CIDR format, for example 192.168.1.10/24.";return;}
+    const ip=ipToInt(m[1]),prefix=Number(m[2]);
+    if(ip===null || prefix<0 || prefix>32){$("subnetResult").textContent="Invalid IPv4 address or CIDR prefix (0–32).";return;}
+    const mask=prefix===0?0:(0xffffffff << (32-prefix))>>>0;
+    const network=(ip&mask)>>>0,broadcast=(network|(~mask))>>>0;
+    const total=Math.pow(2,32-prefix),usable=prefix>=31?total:Math.max(0,total-2);
+    const first=prefix>=31?network:network+1,last=prefix>=31?broadcast:broadcast-1;
+    const lines=[
+      "Network: "+intToIp(network)+"/"+prefix,
+      "Subnet mask: "+intToIp(mask),
+      "Broadcast: "+intToIp(broadcast),
+      "Usable hosts: "+usable.toLocaleString(),
+      "Host range: "+(usable?intToIp(first)+" – "+intToIp(last):"No usable host addresses"),
+      "Total addresses: "+total.toLocaleString()
+    ];
+    $("subnetResult").textContent=lines.join(" · ");
+  }
+  $("subnetCalc").addEventListener("click",calculateSubnet);
+  $("subnetInput").addEventListener("keydown",e=>{if(e.key==="Enter")calculateSubnet();});
+  function inspectIp(){
+    const value=$("ipInspectInput").value.trim();
+    let family="",scope="Public / globally routable (provisional)",detail="";
+    const v4=ipToInt(value);
+    if(v4!==null){
+      family="IPv4";
+      const a=v4>>>24,b=(v4>>>16)&255;
+      if(a===10 || (a===172&&b>=16&&b<=31) || (a===192&&b===168)) scope="Private RFC1918";
+      else if(a===127) scope="Loopback";
+      else if(a===169&&b===254) scope="Link-local";
+      else if(a===100&&b>=64&&b<=127) scope="Shared / CGNAT";
+      else if(a===0 || a>=224) scope="Special-use / multicast";
+      detail="First octet: "+a;
+    } else {
+      const valid6=/^(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{0,4}$/i.test(value) || value==="::" || value==="::1" || (value.includes("::") && value.split(":").every(x=>!x || /^[0-9a-f]{1,4}$/i.test(x)));
+      if(!valid6){$("ipInspectResult").textContent="Invalid IP address. Check IPv4 octets or IPv6 notation.";return;}
+      family="IPv6";
+      const lower=value.toLowerCase();
+      if(lower==="::1")scope="Loopback";
+      else if(lower==="::")scope="Unspecified";
+      else if(lower.startsWith("fe8")||lower.startsWith("fe9")||lower.startsWith("fea")||lower.startsWith("feb"))scope="Link-local";
+      else if(lower.startsWith("fc")||lower.startsWith("fd"))scope="Unique-local (private)";
+      else if(lower.startsWith("ff"))scope="Multicast";
+      detail="IPv6 address notation";
+    }
+    $("ipInspectResult").textContent=family+" · "+scope+" · "+detail;
+  }
+  $("ipInspect").addEventListener("click",inspectIp);
+  $("ipInspectInput").addEventListener("keydown",e=>{if(e.key==="Enter")inspectIp();});
+\n  render();probe();setInterval(()=>{if(active&&navigator.onLine)probe();},10000);
   setInterval(dailySummary,60000);dailySummary();
 })();
