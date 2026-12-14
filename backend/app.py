@@ -8,7 +8,6 @@ import time
 from datetime import datetime, timezone
 
 import requests
-import paramiko
 from flask import Flask, Response, jsonify, request, send_from_directory
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -283,9 +282,6 @@ def monitor_check():
     return jsonify(ok=True, telegram_sent=True, probe=probe)
 
 
-from .bridge import register_bridge_routes
-
-register_bridge_routes(app)
 
 
 @app.errorhandler(413)
