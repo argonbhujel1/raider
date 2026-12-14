@@ -15,7 +15,3 @@ services:
         sync: false
       - key: CRON_SECRET
         generateValue: true
-      - key: OLT_API_KEY
-        sync: false
-      - key: BRIDGE_TOKEN
-        sync: false
