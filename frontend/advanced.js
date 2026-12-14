@@ -143,6 +143,6 @@
   }
   $("ipInspect").addEventListener("click",inspectIp);
   $("ipInspectInput").addEventListener("keydown",e=>{if(e.key==="Enter")inspectIp();});
-\n  render();probe();setInterval(()=>{if(active&&navigator.onLine)probe();},10000);
+  render();probe();setInterval(()=>{if(active&&navigator.onLine)probe();},10000);
   setInterval(dailySummary,60000);dailySummary();
 })();
